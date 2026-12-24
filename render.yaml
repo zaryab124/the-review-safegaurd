@@ -1,0 +1,62 @@
+# AI ReviewGuard — One-Click Render Cloud Blueprint (FastAPI + Managed PostgreSQL)
+# Deploy this repo as a Blueprint on Render (https://dashboard.render.com/blueprints),
+# then set NEXT_PUBLIC_API_BASE_URL and INTERNAL_API_BASE_URL in Vercel to:
+#   https://<your-render-service>.onrender.com/api/v1
+
+databases:
+  - name: ai-reviewguard-db
+    databaseName: reviewguard
+    user: reviewguard
+    plan: free
+    region: oregon
+
+services:
+  - type: web
+    name: ai-reviewguard-api
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/api.Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: LOG_FORMAT
+        value: json
+      - key: LOG_LEVEL
+        value: INFO
+      - key: RUN_MIGRATIONS_ON_STARTUP
+        value: "true"
+      - key: AUTH_MODE
+        value: jwt
+      - key: AI_PROVIDER_MODE
+        value: dev_adapter
+      - key: GOOGLE_SIGNIN_MODE
+        value: dev_adapter
+      - key: GOOGLE_GBP_MODE
+        value: dev_adapter
+      - key: EVIDENCE_STORAGE_BACKEND
+        value: local
+      - key: BILLING_PROVIDER_MODE
+        value: test_gateway
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-reviewguard-db
+          property: connectionString
+      - key: DATABASE_MIGRATION_URL
+        fromDatabase:
+          name: ai-reviewguard-db
+          property: connectionString
+      - key: AUTH_JWT_SECRET
+        generateValue: true
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        generateValue: true
+      - key: BILLING_WEBHOOK_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false

@@ -54,12 +54,16 @@ async function proxyRequest(
       headers: outHeaders
     });
   } catch (err) {
+    const isVercelUnconfigured =
+      Boolean(process.env.VERCEL) &&
+      (targetBase.includes("localhost") || targetBase.includes("127.0.0.1"));
     return NextResponse.json(
       {
         error: {
           code: "UPSTREAM_API_UNAVAILABLE",
-          message:
-            err instanceof Error
+          message: isVercelUnconfigured
+            ? "FastAPI backend URL is not configured on Vercel yet. Set INTERNAL_API_BASE_URL and NEXT_PUBLIC_API_BASE_URL in Vercel Environment Variables to your deployed FastAPI URL (e.g., https://ai-reviewguard-api.onrender.com/api/v1) and redeploy."
+            : err instanceof Error
               ? `FastAPI backend unavailable: ${err.message}`
               : "FastAPI backend is currently unreachable.",
           request_id: "web-proxy",

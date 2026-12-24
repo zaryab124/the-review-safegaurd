@@ -30,3 +30,15 @@ async def test_platform_modules_endpoint(api_client: httpx.AsyncClient) -> None:
 def test_production_forbids_dev_auth_adapter() -> None:
     with pytest.raises(ValidationError, match="AUTH_MODE=dev_adapter is strictly forbidden"):
         Settings(app_env="production", auth_mode="dev_adapter")
+
+
+def test_cloud_postgres_url_normalization_for_render_and_neon() -> None:
+    s = Settings(
+        database_url="postgres://user:pass@ep-cool-db.neon.tech/reviewguard?sslmode=require&channel_binding=require",
+        database_migration_url="postgresql+asyncpg://reviewguard_migrator:CHANGE_ME_MIGRATOR_PASSWORD@localhost:5432/reviewguard",
+    )
+    assert (
+        s.database_url
+        == "postgresql+asyncpg://user:pass@ep-cool-db.neon.tech/reviewguard?ssl=require"
+    )
+    assert s.database_migration_url == s.database_url

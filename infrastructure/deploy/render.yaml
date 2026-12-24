@@ -9,7 +9,7 @@ services:
     plan: standard
     region: ohio
     healthCheckPath: /api/v1/health/live
-    preDeployCommand: "cd /app/apps/api && alembic upgrade head"
+    preDeployCommand: "cd /workspace/apps/api && alembic upgrade head"
     envVars:
       - key: APP_ENV
         value: production

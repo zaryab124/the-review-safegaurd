@@ -1,8 +1,46 @@
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_async_database_url(url: str) -> str:
+    """Normalize cloud Postgres URLs (Render/Neon/Supabase/Railway) for SQLAlchemy asyncpg."""
+    cleaned = (url or "").strip()
+    if not cleaned:
+        return cleaned
+    if cleaned.startswith("postgres://"):
+        cleaned = "postgresql+asyncpg://" + cleaned[len("postgres://") :]
+    elif cleaned.startswith("postgresql://"):
+        cleaned = "postgresql+asyncpg://" + cleaned[len("postgresql://") :]
+    elif cleaned.startswith("postgresql+psycopg://"):
+        cleaned = "postgresql+asyncpg://" + cleaned[len("postgresql+psycopg://") :]
+    elif cleaned.startswith("postgresql+psycopg2://"):
+        cleaned = "postgresql+asyncpg://" + cleaned[len("postgresql+psycopg2://") :]
+
+    if cleaned.startswith("postgresql+asyncpg://") and "?" in cleaned:
+        parts = urlsplit(cleaned)
+        new_params: list[tuple[str, str]] = []
+        has_ssl = False
+        for k, v in parse_qsl(parts.query, keep_blank_values=True):
+            lk = k.lower()
+            if lk == "sslmode":
+                if v.lower() in {"require", "verify-ca", "verify-full", "prefer"}:
+                    new_params.append(("ssl", "require"))
+                    has_ssl = True
+            elif lk == "channel_binding":
+                continue
+            else:
+                if lk == "ssl":
+                    has_ssl = True
+                new_params.append((k, v))
+        _ = has_ssl
+        cleaned = urlunsplit(
+            (parts.scheme, parts.netloc, parts.path, urlencode(new_params), parts.fragment)
+        )
+    return cleaned
 
 
 class Settings(BaseSettings):
@@ -119,6 +157,20 @@ class Settings(BaseSettings):
     regional_gateway_api_key: str = ""
     regional_gateway_webhook_secret: str = ""
     regional_gateway_base_url: str = ""
+
+    @field_validator("database_url", "database_migration_url", mode="before")
+    @classmethod
+    def _normalize_db_urls(cls, value: str) -> str:
+        return normalize_async_database_url(str(value)) if value else value
+
+    @model_validator(mode="after")
+    def _fallback_migration_url_to_database_url(self) -> "Settings":
+        if (
+            "CHANGE_ME_MIGRATOR_PASSWORD" in self.database_migration_url
+            and "CHANGE_ME_APP_PASSWORD" not in self.database_url
+        ):
+            self.database_migration_url = self.database_url
+        return self
 
     @field_validator("auth_mode")
     @classmethod

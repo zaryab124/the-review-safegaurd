@@ -54,9 +54,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if app_settings.database_url.startswith("sqlite"):
             async with db_mgr.engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
+        try:
             async with db_mgr.session_factory() as session:
                 await billing_service.ensure_default_plans_seeded(session)
                 await session.commit()
+        except Exception as exc:  # noqa: BLE001 - DB may be offline during degraded startup
+            logger.warning(
+                "startup_plan_seed_skipped",
+                reason=exc.__class__.__name__,
+            )
         init_redis_manager(app_settings)
         logger.info(
             "api_startup_complete",
