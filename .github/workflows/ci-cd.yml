@@ -1,0 +1,68 @@
+name: AI ReviewGuard CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-quality-and-security:
+    name: Backend Lint, Tests, AI Eval & Migrations
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend & modular domain services
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install -e ../../services/review-ingestion -e ../../services/ai-intelligence -e ../../services/reporting -e ../../services/notifications
+      - name: Run Ruff static analysis
+        run: ruff check app tests ../../services
+      - name: Run complete pytest suite (Phases 0-11 functional & security)
+        run: pytest -v
+      - name: Verify Alembic PostgreSQL DDL (0001 -> head)
+        run: alembic upgrade head --sql > /dev/null
+      - name: Run AI Evaluation Quality Gate
+        run: |
+          python -c "import asyncio, sys; from ai_intelligence import AiReviewIntelligenceEngine, run_evaluation_suite; r = asyncio.run(run_evaluation_suite(AiReviewIntelligenceEngine(mode='dev_adapter'))); print(f'AI Eval: n={r.sample_count} P={r.precision} R={r.recall} FPR={r.false_positive_rate} FNR={r.false_negative_rate} Acc={r.category_accuracy} ECE={r.expected_calibration_error}'); sys.exit(0 if r.gate_passed else 1)"
+
+  frontend-typecheck-and-build:
+    name: Frontend Typecheck & Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript typecheck across monorepo workspaces
+        run: npm run typecheck
+      - name: Production Next.js build
+        run: npm run build:web
+
+  deploy-production:
+    name: Deploy Frontend (Vercel) & Backend (Render)
+    needs: [backend-quality-and-security, frontend-typecheck-and-build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Backend Deploy Hook (if configured)
+        if: ${{ secrets.BACKEND_DEPLOY_HOOK_URL != '' }}
+        run: curl -fsSL -X POST "${{ secrets.BACKEND_DEPLOY_HOOK_URL }}"
+      - name: Trigger Vercel Production Deploy Hook (if configured)
+        if: ${{ secrets.VERCEL_DEPLOY_HOOK_URL != '' }}
+        run: curl -fsSL -X POST "${{ secrets.VERCEL_DEPLOY_HOOK_URL }}"

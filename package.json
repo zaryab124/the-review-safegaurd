@@ -1,0 +1,26 @@
+{
+  "name": "ai-reviewguard-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI ReviewGuard by IMPACT Enterprise — Multi-tenant AI reputation intelligence SaaS platform",
+  "workspaces": [
+    "apps/web",
+    "packages/shared-types",
+    "packages/ui"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@reviewguard/web",
+    "build:web": "npm run build --workspace=@reviewguard/web",
+    "start:web": "npm run start --workspace=@reviewguard/web",
+    "lint:web": "npm run lint --workspace=@reviewguard/web",
+    "typecheck": "npm run typecheck --workspace=@reviewguard/shared-types && npm run typecheck --workspace=@reviewguard/ui && npm run typecheck --workspace=@reviewguard/web",
+    "docker:up": "docker compose -f infrastructure/docker/docker-compose.yml up -d",
+    "docker:down": "docker compose -f infrastructure/docker/docker-compose.yml down",
+    "docker:logs": "docker compose -f infrastructure/docker/docker-compose.yml logs -f",
+    "docker:infra": "docker compose -f infrastructure/docker/docker-compose.yml up -d postgres redis"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

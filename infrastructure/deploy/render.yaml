@@ -1,0 +1,103 @@
+# AI ReviewGuard — Production Backend & Worker Blueprint (Render / Docker-compatible)
+# Frontend deploys separately to Vercel (`apps/web/vercel.json`).
+services:
+  - type: web
+    name: ai-reviewguard-api
+    runtime: docker
+    dockerfilePath: ../../infrastructure/docker/api.Dockerfile
+    dockerContext: ../..
+    plan: standard
+    region: ohio
+    healthCheckPath: /api/v1/health/live
+    preDeployCommand: "cd /app/apps/api && alembic upgrade head"
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_FORMAT
+        value: json
+      - key: LOG_LEVEL
+        value: INFO
+      - key: AUTH_MODE
+        value: jwt
+      - key: AI_PROVIDER_MODE
+        value: production
+      - key: GOOGLE_SIGNIN_MODE
+        value: production
+      - key: GOOGLE_GBP_MODE
+        value: production
+      - key: EVIDENCE_STORAGE_BACKEND
+        value: s3
+      - key: BILLING_PROVIDER_MODE
+        value: stripe
+      - key: ENABLE_PRODUCTION_DOCS
+        value: "false"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_MIGRATION_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: AUTH_JWT_SECRET
+        sync: false
+      - key: ADMIN_JWT_SECRET
+        sync: false
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_BUCKET_NAME
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: BILLING_WEBHOOK_SECRET
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: worker
+    name: ai-reviewguard-worker
+    runtime: docker
+    dockerfilePath: ../../infrastructure/docker/api.Dockerfile
+    dockerContext: ../..
+    dockerCommand: "arq app.queue.worker.WorkerSettings"
+    plan: starter
+    region: ohio
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_FORMAT
+        value: json
+      - key: AUTH_MODE
+        value: jwt
+      - key: AI_PROVIDER_MODE
+        value: production
+      - key: GOOGLE_GBP_MODE
+        value: production
+      - key: EVIDENCE_STORAGE_BACKEND
+        value: s3
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_BUCKET_NAME
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false

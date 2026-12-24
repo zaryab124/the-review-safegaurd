@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reviewguard-notifications"
+version = "0.1.0"
+description = "AI ReviewGuard tenant notification dispatcher service"
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.10.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["notifications*"]
