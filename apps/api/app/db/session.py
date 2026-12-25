@@ -1,9 +1,10 @@
 import asyncio
+import os
 import time
 from collections.abc import AsyncIterator
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import pool, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -23,19 +24,23 @@ class DatabaseManager:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         is_sqlite = settings.database_url.startswith("sqlite")
+        is_serverless = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
         engine_kwargs: dict[str, object] = {
             "echo": settings.db_echo_sql,
         }
         if not is_sqlite:
-            engine_kwargs.update(
-                {
-                    "pool_size": settings.db_pool_size,
-                    "max_overflow": settings.db_max_overflow,
-                    "pool_timeout": settings.db_pool_timeout_seconds,
-                    "pool_recycle": settings.db_pool_recycle_seconds,
-                    "pool_pre_ping": True,
-                }
-            )
+            if is_serverless:
+                engine_kwargs["poolclass"] = pool.NullPool
+            else:
+                engine_kwargs.update(
+                    {
+                        "pool_size": settings.db_pool_size,
+                        "max_overflow": settings.db_max_overflow,
+                        "pool_timeout": settings.db_pool_timeout_seconds,
+                        "pool_recycle": settings.db_pool_recycle_seconds,
+                        "pool_pre_ping": True,
+                    }
+                )
         self.engine: AsyncEngine = create_async_engine(settings.database_url, **engine_kwargs)
         self.session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
             bind=self.engine,
@@ -66,11 +71,14 @@ class DatabaseManager:
 
 
 _db_manager: DatabaseManager | None = None
+_schema_init_lock: asyncio.Lock | None = None
+_schema_initialized: bool = False
 
 
 def init_db_manager(settings: Settings) -> DatabaseManager:
-    global _db_manager
+    global _db_manager, _schema_initialized
     _db_manager = DatabaseManager(settings)
+    _schema_initialized = False
     return _db_manager
 
 
@@ -81,11 +89,42 @@ def get_db_manager() -> DatabaseManager:
     return _db_manager
 
 
+async def ensure_auto_schema_ready(db: DatabaseManager) -> None:
+    """Idempotent one-time schema & plan-seed initializer for serverless (Vercel) & local SQLite."""
+    global _schema_init_lock, _schema_initialized
+    if _schema_initialized:
+        return
+    should_init = (
+        db._settings.database_url.startswith("sqlite")
+        or bool(os.environ.get("VERCEL"))
+        or os.environ.get("AUTO_INIT_DB_TABLES", "").lower() == "true"
+    )
+    if not should_init:
+        _schema_initialized = True
+        return
+    if _schema_init_lock is None:
+        _schema_init_lock = asyncio.Lock()
+    async with _schema_init_lock:
+        if _schema_initialized:
+            return
+        from app.db import models  # noqa: F401
+        from app.db.base import Base
+        from app.services import billing_service
+
+        async with db.engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        async with db.session_factory() as seed_session:
+            await billing_service.ensure_default_plans_seeded(seed_session)
+            await seed_session.commit()
+        _schema_initialized = True
+
+
 async def close_db_manager() -> None:
-    global _db_manager
+    global _db_manager, _schema_initialized
     if _db_manager is not None:
         await _db_manager.dispose()
         _db_manager = None
+    _schema_initialized = False
 
 
 def _is_postgres_session(session: AsyncSession) -> bool:
@@ -123,5 +162,6 @@ async def set_rls_tenant_context(
 
 async def get_db_session() -> AsyncIterator[AsyncSession]:
     db = get_db_manager()
+    await ensure_auto_schema_ready(db)
     async with db.session_factory() as session:
         yield session

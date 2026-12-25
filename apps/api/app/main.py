@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -48,12 +49,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(app_settings)
     _init_optional_error_monitoring(app_settings)
 
+    if (
+        os.environ.get("VERCEL")
+        and app_settings.evidence_storage_backend == "local"
+        and app_settings.evidence_storage_dir == "./storage/evidence"
+    ):
+        app_settings.evidence_storage_dir = "/tmp/reviewguard_evidence"
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         db_mgr = init_db_manager(app_settings)
-        if app_settings.database_url.startswith("sqlite"):
-            async with db_mgr.engine.begin() as conn:
-                await conn.run_sync(Base.metadata.create_all)
+        auto_init_db = (
+            app_settings.database_url.startswith("sqlite")
+            or bool(os.environ.get("VERCEL"))
+            or os.environ.get("AUTO_INIT_DB_TABLES", "").lower() == "true"
+        )
+        if auto_init_db:
+            try:
+                async with db_mgr.engine.begin() as conn:
+                    await conn.run_sync(Base.metadata.create_all)
+            except Exception as exc:  # noqa: BLE001 - DB may be offline during degraded startup
+                logger.warning(
+                    "startup_schema_init_skipped",
+                    reason=exc.__class__.__name__,
+                )
         try:
             async with db_mgr.session_factory() as session:
                 await billing_service.ensure_default_plans_seeded(session)
