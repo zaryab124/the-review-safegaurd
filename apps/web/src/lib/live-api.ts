@@ -407,12 +407,41 @@ export const liveApi = {
     address_line1?: string;
     city?: string;
     region?: string;
+    postal_code?: string;
     country_code?: string;
     timezone?: string;
     client_id?: string;
   }) => liveRequest<Record<string, any>>("/locations", { method: "POST", body: payload }),
   deleteLocation: (locationId: string) =>
     liveRequest<void>(`/locations/${locationId}`, { method: "DELETE" }),
+  reverseGeocodeLocation: (lat: number, lon: number) =>
+    liveRequest<{
+      display_name: string;
+      name_suggestion: string;
+      address_line1: string;
+      city: string;
+      region: string;
+      postal_code: string;
+      country_code: string;
+      country_name: string;
+      lat: number | null;
+      lon: number | null;
+    }>(`/locations/lookup/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`),
+  searchGlobalPlaces: (query: string) =>
+    liveRequest<{
+      items: Array<{
+        display_name: string;
+        name_suggestion: string;
+        address_line1: string;
+        city: string;
+        region: string;
+        postal_code: string;
+        country_code: string;
+        country_name: string;
+        lat: number | null;
+        lon: number | null;
+      }>;
+    }>(`/locations/lookup/search?q=${encodeURIComponent(query)}`),
 
   // Reviews & Google Business Profile
   listReviews: (params?: {
@@ -693,7 +722,7 @@ export const liveApi = {
     liveRequest<Record<string, any>>(`/agency/clients/${clientId}`),
   createAgencyClientLocation: (
     clientId: string,
-    payload: { name: string; city?: string; country_code?: string }
+    payload: { name: string; city?: string; region?: string; country_code?: string }
   ) =>
     liveRequest<Record<string, any>>(`/agency/clients/${clientId}/locations`, {
       method: "POST",

@@ -64,7 +64,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             "Referrer-Policy", "strict-origin-when-cross-origin"
         )
         response.headers.setdefault(
-            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=(self)"
         )
         if request.url.path.startswith(("/api/v1/auth", "/api/v1/admin")):
             response.headers["Cache-Control"] = "no-store"

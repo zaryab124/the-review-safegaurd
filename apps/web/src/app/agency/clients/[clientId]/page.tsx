@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Mail, MapPin, Plus } from "lucide-react";
+import { ArrowLeft, LocateFixed, Mail, MapPin, Plus } from "lucide-react";
 
 import {
   Badge,
@@ -16,10 +16,12 @@ import {
   ErrorState,
   Input,
   Label,
+  Select,
   useToast
 } from "@reviewguard/ui";
 
 import { DashboardSkeleton } from "@/components/charts/metrics-charts";
+import { GLOBAL_COUNTRIES, getCountryDisplayName } from "@/lib/countries";
 import { liveApi } from "@/lib/live-api";
 
 export default function AgencyClientDetailPage() {
@@ -33,6 +35,9 @@ export default function AgencyClientDetailPage() {
 
   const [locName, setLocName] = React.useState("");
   const [locCity, setLocCity] = React.useState("");
+  const [locRegion, setLocRegion] = React.useState("");
+  const [locCountry, setLocCountry] = React.useState("");
+  const [detecting, setDetecting] = React.useState(false);
   const [inviteEmail, setInviteEmail] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
@@ -54,6 +59,49 @@ export default function AgencyClientDetailPage() {
     void loadData();
   }, [loadData]);
 
+  const handleDetectGps = () => {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
+      toast({
+        title: "Geolocation unavailable",
+        description: "Please choose the city and country manually.",
+        variant: "destructive"
+      });
+      return;
+    }
+    setDetecting(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const place = await liveApi.reverseGeocodeLocation(
+            pos.coords.latitude,
+            pos.coords.longitude
+          );
+          if (place.city) setLocCity(place.city);
+          if (place.region) setLocRegion(place.region);
+          if (place.country_code) setLocCountry(place.country_code.toUpperCase());
+          if (!locName.trim() && place.name_suggestion) setLocName(place.name_suggestion);
+          toast({ title: "Location detected", variant: "success" });
+        } catch (err) {
+          toast({
+            title: "Lookup failed",
+            description: err instanceof Error ? err.message : "Enter manually.",
+            variant: "destructive"
+          });
+        } finally {
+          setDetecting(false);
+        }
+      },
+      () => {
+        setDetecting(false);
+        toast({
+          title: "Location permission denied",
+          description: "Allow browser location access or select any country below.",
+          variant: "destructive"
+        });
+      }
+    );
+  };
+
   const handleAddLocation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clientId) return;
@@ -62,10 +110,13 @@ export default function AgencyClientDetailPage() {
       await liveApi.createAgencyClientLocation(clientId, {
         name: locName.trim(),
         city: locCity.trim() || undefined,
-        country_code: "US"
+        region: locRegion.trim() || undefined,
+        country_code: locCountry ? locCountry.toUpperCase() : undefined
       });
       setLocName("");
       setLocCity("");
+      setLocRegion("");
+      setLocCountry("");
       toast({ title: "Client location added", variant: "success" });
       await loadData();
     } catch (err) {
@@ -140,11 +191,21 @@ export default function AgencyClientDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <Plus className="h-4 w-4 text-primary" />
-              Add Client Location
+              Add Client Location (Worldwide)
             </CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={detecting}
+              onClick={handleDetectGps}
+            >
+              <LocateFixed className="h-3.5 w-3.5" />
+              {detecting ? "Detecting..." : "Use My Location"}
+            </Button>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleAddLocation} className="space-y-3">
@@ -155,17 +216,43 @@ export default function AgencyClientDetailPage() {
                   required
                   value={locName}
                   onChange={(e) => setLocName(e.target.value)}
-                  placeholder="Downtown Branch"
+                  placeholder="Main Branch"
                 />
               </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="cl-loc-city">City</Label>
+                  <Input
+                    id="cl-loc-city"
+                    value={locCity}
+                    onChange={(e) => setLocCity(e.target.value)}
+                    placeholder="e.g., Lahore, Dubai, London"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="cl-loc-region">State / Province</Label>
+                  <Input
+                    id="cl-loc-region"
+                    value={locRegion}
+                    onChange={(e) => setLocRegion(e.target.value)}
+                    placeholder="Optional"
+                  />
+                </div>
+              </div>
               <div className="space-y-1">
-                <Label htmlFor="cl-loc-city">City</Label>
-                <Input
-                  id="cl-loc-city"
-                  value={locCity}
-                  onChange={(e) => setLocCity(e.target.value)}
-                  placeholder="Chicago"
-                />
+                <Label htmlFor="cl-loc-country">Country (Global)</Label>
+                <Select
+                  id="cl-loc-country"
+                  value={locCountry}
+                  onChange={(e) => setLocCountry(e.target.value)}
+                >
+                  <option value="">Select any country...</option>
+                  {GLOBAL_COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </Select>
               </div>
               <Button type="submit" size="sm" disabled={busy}>
                 Add Location
@@ -222,7 +309,10 @@ export default function AgencyClientDetailPage() {
                 className="flex items-center justify-between rounded-lg border border-border p-3"
               >
                 <span className="font-medium">{l.name}</span>
-                <Badge variant="outline">{l.city || "Location"}</Badge>
+                <Badge variant="outline">
+                  {[l.city, getCountryDisplayName(l.country_code)].filter(Boolean).join(", ") ||
+                    "Location"}
+                </Badge>
               </div>
             ))
           )}

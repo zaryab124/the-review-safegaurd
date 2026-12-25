@@ -16,6 +16,7 @@ import {
 } from "@reviewguard/ui";
 
 import { DashboardSkeleton } from "@/components/charts/metrics-charts";
+import { getCountryDisplayName } from "@/lib/countries";
 import { liveApi } from "@/lib/live-api";
 
 export default function AgencyLocationsPage() {
@@ -91,7 +92,9 @@ export default function AgencyLocationsPage() {
                 <div>
                   <p className="font-medium text-foreground">{loc.name}</p>
                   <p className="text-muted-foreground">
-                    {[loc.city, loc.country_code].filter(Boolean).join(", ") || "—"}
+                    {[loc.city, loc.region, getCountryDisplayName(loc.country_code)]
+                      .filter(Boolean)
+                      .join(", ") || "—"}
                   </p>
                 </div>
                 <Badge variant={loc.is_active ? "success" : "secondary"}>

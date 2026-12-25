@@ -44,7 +44,7 @@ class AgencyCreateClientLocationRequest(BaseModel):
     name: str = Field(min_length=2, max_length=160)
     city: str | None = Field(default=None, max_length=100)
     region: str | None = Field(default=None, max_length=100)
-    country_code: str | None = Field(default="US", min_length=2, max_length=2)
+    country_code: str | None = Field(default=None, min_length=2, max_length=2)
     google_location_id: str | None = Field(default=None, max_length=255)
 
 

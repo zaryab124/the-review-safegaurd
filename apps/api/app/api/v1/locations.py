@@ -4,12 +4,13 @@ from __future__ import annotations
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+import httpx
+from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import AuthorizationError, ResourceNotFoundError
+from app.core.errors import AppError, AuthorizationError, ResourceNotFoundError
 from app.core.rbac import Permission
 from app.core.security import AuthPrincipal, require_permission
 from app.db.models import Client, Location
@@ -107,12 +108,12 @@ async def create_location(
         client_id=payload.client_id,
         name=payload.name.strip(),
         external_place_id=payload.external_place_id,
-        address_line1=payload.address_line1,
-        city=payload.city,
-        region=payload.region,
-        postal_code=payload.postal_code,
-        country_code=payload.country_code,
-        timezone=payload.timezone,
+        address_line1=payload.address_line1.strip() if payload.address_line1 else None,
+        city=payload.city.strip() if payload.city else None,
+        region=payload.region.strip() if payload.region else None,
+        postal_code=payload.postal_code.strip() if payload.postal_code else None,
+        country_code=payload.country_code.strip().upper() if payload.country_code else None,
+        timezone=payload.timezone.strip() if payload.timezone else "UTC",
         is_active=True,
     )
     db.add(location)
@@ -129,6 +130,103 @@ async def create_location(
     )
     await db.commit()
     return _serialize_location(location)
+
+
+def _normalize_nominatim_place(item: dict[str, Any]) -> dict[str, Any]:
+    addr = item.get("address") or {}
+    road = addr.get("road") or addr.get("pedestrian") or addr.get("suburb") or ""
+    house = addr.get("house_number") or ""
+    street = f"{house} {road}".strip() if house and road else road
+    city = (
+        addr.get("city")
+        or addr.get("town")
+        or addr.get("village")
+        or addr.get("municipality")
+        or addr.get("county")
+        or ""
+    )
+    region = addr.get("state") or addr.get("province") or addr.get("region") or ""
+    postal = addr.get("postcode") or ""
+    cc = str(addr.get("country_code") or "").upper()
+    country_name = addr.get("country") or ""
+    return {
+        "display_name": item.get("display_name") or "",
+        "name_suggestion": item.get("name") or street or city,
+        "address_line1": street,
+        "city": city,
+        "region": region,
+        "postal_code": postal,
+        "country_code": cc,
+        "country_name": country_name,
+        "lat": float(item["lat"]) if "lat" in item else None,
+        "lon": float(item["lon"]) if "lon" in item else None,
+    }
+
+
+@router.get(
+    "/lookup/reverse",
+    summary="Reverse-geocode GPS latitude/longitude anywhere worldwide",
+)
+async def reverse_geocode_location(
+    lat: Annotated[float, Query(ge=-90.0, le=90.0)],
+    lon: Annotated[float, Query(ge=-180.0, le=180.0)],
+    _principal: Annotated[AuthPrincipal, Depends(require_permission(Permission.LOCATIONS_READ))],
+) -> dict[str, Any]:
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(
+                "https://nominatim.openstreetmap.org/reverse",
+                params={
+                    "format": "jsonv2",
+                    "lat": str(lat),
+                    "lon": str(lon),
+                    "addressdetails": "1",
+                    "accept-language": "en",
+                },
+                headers={"User-Agent": "AIReviewGuard/1.0 (https://reviewers-seven.vercel.app)"},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+    except Exception as exc:
+        raise AppError(
+            code="GEOCODE_UNAVAILABLE",
+            message="Global location lookup is temporarily unreachable. You can enter your address manually.",
+            status_code=status.HTTP_502_BAD_GATEWAY,
+        ) from exc
+    return _normalize_nominatim_place(data)
+
+
+@router.get(
+    "/lookup/search",
+    summary="Search addresses, cities, or businesses worldwide (global, no country restriction)",
+)
+async def search_global_locations(
+    q: Annotated[str, Query(min_length=2, max_length=200)],
+    _principal: Annotated[AuthPrincipal, Depends(require_permission(Permission.LOCATIONS_READ))],
+) -> dict[str, Any]:
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={
+                    "format": "jsonv2",
+                    "q": q.strip(),
+                    "addressdetails": "1",
+                    "limit": "6",
+                    "accept-language": "en",
+                },
+                headers={"User-Agent": "AIReviewGuard/1.0 (https://reviewers-seven.vercel.app)"},
+            )
+            resp.raise_for_status()
+            raw_items = resp.json()
+    except Exception as exc:
+        raise AppError(
+            code="GEOCODE_UNAVAILABLE",
+            message="Global place search is temporarily unreachable. You can enter your address manually.",
+            status_code=status.HTTP_502_BAD_GATEWAY,
+        ) from exc
+    items = [_normalize_nominatim_place(it) for it in raw_items if isinstance(it, dict)]
+    return {"items": items}
 
 
 @router.get("/{location_id}", summary="Get location by ID (tenant-isolated against IDOR)")
