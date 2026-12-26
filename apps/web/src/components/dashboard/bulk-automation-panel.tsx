@@ -433,13 +433,31 @@ export function BulkAutomationPanel() {
       {/* STEP 1: ENTER BUSINESS LINK / LOCATION + LOAD ALL REVIEWS IN BULK */}
       <Card className="border-border shadow-xs">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <Globe className="h-5 w-5 text-primary" />
-            Step 1: Enter Your Business Website or Google Location &amp; Load Reviews
-          </CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Globe className="h-5 w-5 text-primary" />
+              Step 1: Enter Your Business Website or Google Location &amp; Load Reviews
+            </CardTitle>
+            {workspace?.gbp_connected ? (
+              <Badge variant="success">Google Business Auto-Sync Connected</Badge>
+            ) : workspace?.places_api_configured ? (
+              <Badge variant="success">Google Places Auto-Fetch Active</Badge>
+            ) : (
+              <Badge variant="warning">Auto-Fetch API Key Not Connected Yet</Badge>
+            )}
+          </div>
           <CardDescription>
-            Paste your business website link, Google Maps link, or business name once. Then drop your reviews in bulk (paste all at once, upload CSV / Google Takeout, or auto-sync Google Business) and we classify every 1★, 2★, 3★, 4★ &amp; 5★ review automatically.
+            Paste your business website link, Google Maps link, or business name once. Then load your reviews in bulk (Google Auto-Fetch once connected, or paste/upload CSV &amp; Google Takeout right now) to classify every 1★–5★ review automatically.
           </CardDescription>
+          {workspace && !workspace.places_api_configured && !workspace.gbp_connected ? (
+            <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-foreground leading-relaxed">
+              <strong>Why typing only a URL shows 0 reviews right now:</strong> Google requires an official API key before any server can auto-fetch reviews from a link. Add{" "}
+              <code className="rounded bg-background/80 px-1 py-0.5 font-mono text-[11px]">
+                GOOGLE_PLACES_API_KEY
+              </code>{" "}
+              (or Google Business Profile OAuth keys) in Vercel to turn on 1-click link auto-fetch — OR use <strong>Paste All Reviews</strong> / <strong>Upload CSV or Google Takeout</strong> right below immediately.
+            </div>
+          ) : null}
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLoadAndClassify} className="space-y-4">

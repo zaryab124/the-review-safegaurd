@@ -399,10 +399,15 @@ def parse_bulk_reviews_payload(
 async def _lookup_official_google_places(
     query: str,
     api_key: str,
-) -> dict[str, Any] | None:
+    *,
+    fallback_query: str | None = None,
+) -> tuple[dict[str, Any] | None, str]:
     """Official Google Places API (New) text search (lawful API, zero scraping)."""
-    if not api_key or not query.strip():
-        return None
+    if not api_key:
+        return None, "not_configured"
+    search_q = (query or "").strip()
+    if not search_q:
+        return None, "no_match"
     url = "https://places.googleapis.com/v1/places:searchText"
     headers = {
         "Content-Type": "application/json",
@@ -413,51 +418,74 @@ async def _lookup_official_google_places(
             "places.userRatingCount,places.reviews"
         ),
     }
+    candidates = [search_q]
+    if fallback_query and fallback_query.strip() and fallback_query.strip() != search_q:
+        candidates.append(fallback_query.strip())
+
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.post(url, json={"textQuery": query.strip()[:200]}, headers=headers)
-        if resp.status_code != 200:
-            return None
-        data = resp.json()
-        places = data.get("places") or []
-        if not places:
-            return None
-        top = places[0]
-        display_name = (top.get("displayName") or {}).get("text")
-        place_id = top.get("id")
-        reviews_out: list[ParsedBulkReview] = []
-        for rev in top.get("reviews") or []:
-            text_obj = rev.get("originalText") or rev.get("text") or {}
-            comment = (text_obj.get("text") or "").strip()
-            if len(comment) < 2:
-                continue
-            author = ((rev.get("authorAttribution") or {}).get("displayName") or "Google Reviewer").strip()
-            author_uri = (rev.get("authorAttribution") or {}).get("uri")
-            rev_name = rev.get("name") or ""
-            ext_id = f"places-{place_id}-{hashlib.sha256((rev_name + comment).encode('utf-8')).hexdigest()[:16]}"
-            reviews_out.append(
-                ParsedBulkReview(
-                    rating=_parse_star_value(rev.get("rating"), default=1),
-                    body=comment[:10_000],
-                    reviewer_name=author[:120],
-                    published_at=_parse_optional_datetime(rev.get("publishTime")),
-                    google_review_url=author_uri or top.get("googleMapsUri"),
-                    external_id=ext_id,
-                    data_origin="google_gbp",
+            last_error = "no_match"
+            for candidate_q in candidates:
+                resp = await client.post(
+                    url,
+                    json={"textQuery": candidate_q[:200]},
+                    headers=headers,
                 )
-            )
-        return {
-            "place_id": place_id,
-            "business_name": display_name,
-            "formatted_address": top.get("formattedAddress"),
-            "website_url": top.get("websiteUri"),
-            "google_maps_url": top.get("googleMapsUri"),
-            "rating": top.get("rating"),
-            "user_rating_count": top.get("userRatingCount"),
-            "reviews": reviews_out,
-        }
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        return None
+                if resp.status_code != 200:
+                    try:
+                        err_msg = (resp.json().get("error") or {}).get("message") or f"HTTP {resp.status_code}"
+                    except ValueError:
+                        err_msg = f"HTTP {resp.status_code}"
+                    last_error = f"api_error:{err_msg[:180]}"
+                    continue
+                data = resp.json()
+                places = data.get("places") or []
+                if not places:
+                    last_error = "no_match"
+                    continue
+                top = places[0]
+                display_name = (top.get("displayName") or {}).get("text")
+                place_id = top.get("id")
+                reviews_out: list[ParsedBulkReview] = []
+                for rev in top.get("reviews") or []:
+                    text_obj = rev.get("originalText") or rev.get("text") or {}
+                    comment = (text_obj.get("text") or "").strip()
+                    if len(comment) < 2:
+                        continue
+                    author = (
+                        (rev.get("authorAttribution") or {}).get("displayName")
+                        or "Google Reviewer"
+                    ).strip()
+                    author_uri = (rev.get("authorAttribution") or {}).get("uri")
+                    rev_name = rev.get("name") or ""
+                    ext_id = f"places-{place_id}-{hashlib.sha256((rev_name + comment).encode('utf-8')).hexdigest()[:16]}"
+                    reviews_out.append(
+                        ParsedBulkReview(
+                            rating=_parse_star_value(rev.get("rating"), default=1),
+                            body=comment[:10_000],
+                            reviewer_name=author[:120],
+                            published_at=_parse_optional_datetime(rev.get("publishTime")),
+                            google_review_url=author_uri or top.get("googleMapsUri"),
+                            external_id=ext_id,
+                            data_origin="google_gbp",
+                        )
+                    )
+                return (
+                    {
+                        "place_id": place_id,
+                        "business_name": display_name,
+                        "formatted_address": top.get("formattedAddress"),
+                        "website_url": top.get("websiteUri"),
+                        "google_maps_url": top.get("googleMapsUri"),
+                        "rating": top.get("rating"),
+                        "user_rating_count": top.get("userRatingCount"),
+                        "reviews": reviews_out,
+                    },
+                    "ok",
+                )
+            return None, last_error
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        return None, f"api_error:{str(exc)[:140]}"
 
 
 def _pdf_escape(text: str) -> str:
@@ -1021,9 +1049,18 @@ async def load_location_and_classify_bulk(
         if location is None:
             raise ResourceNotFoundError("Location", str(payload.existing_location_id))
 
+    places_status = "not_configured"
     if payload.business_input and payload.business_input.strip() and settings.google_places_configured:
-        places_result = await _lookup_official_google_places(
-            payload.business_input, settings.google_places_api_key
+        clean_query = parsed_identity["business_name"] or payload.business_input.strip()
+        if parsed_identity["address_hint"]:
+            clean_query = f"{clean_query}, {parsed_identity['address_hint']}"
+        elif parsed_identity["website_url"]:
+            host = (urlparse(parsed_identity["website_url"]).hostname or "").replace("www.", "")
+            clean_query = f"{clean_query} {host}".strip()
+        places_result, places_status = await _lookup_official_google_places(
+            clean_query,
+            settings.google_places_api_key,
+            fallback_query=payload.business_input.strip(),
         )
 
     resolved_name = (
@@ -1260,20 +1297,29 @@ async def load_location_and_classify_bulk(
     )
 
     if imported_count > 0:
+        extra_places_note = (
+            " (Official Google Places API returns up to 5 public reviews; connect Google Business Profile or upload CSV/Takeout to pull 100% of historical reviews.)"
+            if places_result and not payload.csv_or_json_content and not payload.plain_text_reviews
+            else ""
+        )
         notice = (
-            f"Loaded {imported_count} review(s) for {location.name} and automatically classified all reviews into 1-Star through 5-Star buckets."
+            f"Loaded {imported_count} review(s) for {location.name} and automatically classified all reviews into 1-Star through 5-Star buckets.{extra_places_note}"
         )
     elif workspace_active["summary"]["total_reviews"] > 0:
         notice = (
             f"Opened {location.name} with {workspace_active['summary']['total_reviews']} classified reviews across 1-Star through 5-Star buckets."
         )
+    elif places_status.startswith("api_error:"):
+        notice = (
+            f"Saved '{location.name}', but Google Places API returned an error ({places_status.removeprefix('api_error:')}). Check that Places API (New) and billing are enabled in Google Cloud, or paste/upload reviews below."
+        )
     elif not settings.google_places_configured:
         notice = (
-            f"Saved your business location '{location.name}'. Because Google does not allow scraping reviews directly from a public website link, connect your Google Business Profile once (to auto-pull 100% of reviews) OR upload a CSV / Google Takeout file OR paste multiple reviews below to classify them all at once."
+            f"Saved your business location '{location.name}', but no Google API key is connected on the server yet so reviews cannot auto-fetch from a URL alone. Add GOOGLE_PLACES_API_KEY (or connect Google Business Profile OAuth) in Vercel — OR paste your reviews / upload a CSV or Google Takeout file below right now."
         )
     else:
         notice = (
-            f"Saved '{location.name}'. Upload a CSV / Google Takeout file, paste multiple reviews, or connect Google Business Profile to pull all historical reviews."
+            f"Saved '{location.name}', but Google Places did not return reviews for that query. Try entering the exact Business Name + City (e.g. 'Al Noor Dental, Lahore'), or paste/upload your reviews below."
         )
 
     return {
