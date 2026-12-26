@@ -16,7 +16,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Length 6240 >>
+<< /Length 6302 >>
 stream
 q
 0.060 0.140 0.300 rg
@@ -24,11 +24,11 @@ q
 Q
 q
 1.000 1.000 1.000 rg
-BT /F2 18.0 Tf 1 0 0 1 48.00 756.00 Tm (AI REVIEWGUARD  |  SIMPLE USER GUIDE) Tj ET
+BT /F2 16.5 Tf 1 0 0 1 48.00 756.00 Tm (AI REVIEWGUARD  |  BULK AUTOMATION USER GUIDE) Tj ET
 Q
 q
 0.840 0.900 0.990 rg
-BT /F1 10.2 Tf 1 0 0 1 48.00 735.00 Tm (Check Any 1-Star Google Review, Prepare Your Removal Appeal & Reply in Under 1 Minute) Tj ET
+BT /F1 9.8 Tf 1 0 0 1 48.00 735.00 Tm (Enter Your Business Once -> Auto-Classify 1-Star to 5-Star Reviews -> Appeal in Bulk in 1 Click) Tj ET
 Q
 q
 0.650 0.840 1.000 rg
@@ -45,15 +45,15 @@ q
 Q
 q
 0.060 0.140 0.300 rg
-BT /F2 11.0 Tf 1 0 0 1 62.00 653.00 Tm (Made for Everyday Business Owners & Team Members) Tj ET
+BT /F2 11.0 Tf 1 0 0 1 62.00 653.00 Tm (Built for Non-Technical Teams Who Want Bulk Automation) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 62.00 637.00 Tm (You do NOT need to configure locations, spreadsheets, or Google developer tools. Just copy the link) Tj ET
+BT /F1 9.3 Tf 1 0 0 1 62.00 637.00 Tm (Instead of checking reviews one-by-one, enter your business website or Google location once.) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 62.00 624.00 Tm (of a bad Google review, paste the text here, and click one button to get your appeal letter & reply.) Tj ET
+BT /F1 9.3 Tf 1 0 0 1 62.00 624.00 Tm (AI ReviewGuard sorts all 1-star, 2-star, 3-star, 4-star & 5-star reviews and builds ONE bulk appeal pack.) Tj ET
 Q
 q
 1.000 1.000 1.000 rg
@@ -78,7 +78,7 @@ BT /F1 9.1 Tf 1 0 0 1 58.00 560.00 Tm (1. First time? Visit https://reviewers-se
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.1 Tf 1 0 0 1 58.00 546.00 Tm (2. Already signed up? Visit https://reviewers-seven.vercel.app/login. You land directly on the Review Checker.) Tj ET
+BT /F1 9.1 Tf 1 0 0 1 58.00 546.00 Tm (2. Already signed up? Visit https://reviewers-seven.vercel.app/login -> lands on Bulk Review Automation.) Tj ET
 Q
 q
 1.000 1.000 1.000 rg
@@ -95,31 +95,31 @@ BT /F2 9.0 Tf 1 0 0 1 66.00 501.50 Tm (STEP 1) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F2 11.5 Tf 1 0 0 1 120.00 501.50 Tm (Copy the Google Review Link & Paste It Into the App) Tj ET
+BT /F2 11.5 Tf 1 0 0 1 120.00 501.50 Tm (Enter Business Link / Location & Load All Reviews at Once) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 58.00 480.00 Tm (1. On Google Maps or Google Search, find the 1-star or suspicious review.) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 480.00 Tm (1. Enter your Business Website URL, Google Maps Link, or Business Name & City in Box 1.) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 58.00 466.70 Tm (2. Click the 3 dots \(...\) next to that review -> click "Share review" -> click "Copy link".) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 466.70 Tm (2. Bring in all reviews in bulk using any of the 3 simple tabs:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 58.00 453.40 Tm (3. On the main screen \("Check & Appeal Review"\), paste the link into Box 1.) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 453.40 Tm (   - "Paste All Reviews at Once": paste up to 250 reviews \(e.g. "1 star | Name | Review text"\).) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 58.00 440.10 Tm (4. Tap the Star Rating \(1 Star is pre-selected for you\) and paste the review text into Box 3.) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 440.10 Tm (   - "Upload CSV or Google Takeout File": drop a .csv spreadsheet or Google Takeout .json export.) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 58.00 426.80 Tm (5. Pick if they were a real customer \("Not sure", "No - never visited us", or "Yes - real customer"\).) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 426.80 Tm (   - "Auto-Sync Google Account": connect official Google Business Profile once to auto-pull 100% of reviews.) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 58.00 413.50 Tm (6. Click the big blue button:  "Analyze & Prepare Appeal".) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 413.50 Tm (3. Click the big blue button:  "Load Business & Auto-Classify All Reviews \(1-Star to 5-Star\)".) Tj ET
 Q
 q
 1.000 1.000 1.000 rg
@@ -136,43 +136,43 @@ BT /F2 9.0 Tf 1 0 0 1 66.00 371.50 Tm (STEP 2) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F2 11.5 Tf 1 0 0 1 120.00 371.50 Tm (Read Your Instant Plain-English Verdict \(Appeal vs. Reply\)) Tj ET
+BT /F2 11.5 Tf 1 0 0 1 120.00 371.50 Tm (Automatic 1-Star, 2-Star, 3-Star, 4-Star & 5-Star Buckets) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.3 Tf 1 0 0 1 58.00 350.00 Tm (In 2 seconds, AI ReviewGuard shows a color-coded verdict telling you the best action:) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.00 350.00 Tm (AI ReviewGuard immediately groups EVERY review into clickable Star Cards with verdicts:) Tj ET
 Q
 q
 0.800 0.140 0.140 rg
-BT /F2 9.2 Tf 1 0 0 1 58.00 330.00 Tm (RED   - Strong Removal Case:) Tj ET
+BT /F2 8.9 Tf 1 0 0 1 58.00 330.00 Tm (1-STAR / 2-STAR / 3-STAR:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.0 Tf 1 0 0 1 224.00 330.00 Tm (Spam links, fake attacks, competitor ads, threats, or hate speech. Appeal!) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 208.00 330.00 Tm (Each star card shows total + appeal-ready count + its own 'Appeal All' button.) Tj ET
 Q
 q
 0.750 0.440 0.040 rg
-BT /F2 9.2 Tf 1 0 0 1 58.00 312.00 Tm (AMBER - Needs Quick Proof:) Tj ET
+BT /F2 8.9 Tf 1 0 0 1 58.00 312.00 Tm (RED / AMBER VERDICTS:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.0 Tf 1 0 0 1 224.00 312.00 Tm (Suspected non-customer. Save a quick receipt/booking screenshot first.) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 208.00 312.00 Tm (Rule-breaking reviews \(spam, fake non-customers, competitor ads, threats\).) Tj ET
 Q
 q
 0.110 0.310 0.850 rg
-BT /F2 9.2 Tf 1 0 0 1 58.00 294.00 Tm (BLUE  - Real Customer Complaint:) Tj ET
+BT /F2 8.9 Tf 1 0 0 1 58.00 294.00 Tm (BLUE VERDICT \(Genuine\):) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.0 Tf 1 0 0 1 224.00 294.00 Tm (Real unhappy 1-star customer. Google rarely removes opinions -- reply!) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 208.00 294.00 Tm (Real unhappy customers -- includes 1-click 'Copy Polite Reply' for Google.) Tj ET
 Q
 q
 0.080 0.500 0.280 rg
-BT /F2 9.2 Tf 1 0 0 1 58.00 276.00 Tm (GREEN - Positive Review:) Tj ET
+BT /F2 8.9 Tf 1 0 0 1 58.00 276.00 Tm (4-STAR & 5-STAR CARDS:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.0 Tf 1 0 0 1 224.00 276.00 Tm (Happy 4 or 5-star customer. Copy and post the ready-made thank-you reply.) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 208.00 276.00 Tm (Happy reviews with ready-to-copy polite thank-you replies.) Tj ET
 Q
 q
 1.000 1.000 1.000 rg
@@ -189,35 +189,35 @@ BT /F2 9.0 Tf 1 0 0 1 66.00 215.50 Tm (STEP 3) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F2 11.5 Tf 1 0 0 1 120.00 215.50 Tm (Copy Your Appeal Letter or Polite Reply & Submit in 1 Click) Tj ET
+BT /F2 11.5 Tf 1 0 0 1 120.00 215.50 Tm (One-Time Bulk Appeal Pack & PDF Dossier for Google) Tj ET
 Q
 q
 0.060 0.140 0.300 rg
-BT /F2 9.2 Tf 1 0 0 1 58.00 193.00 Tm (TO REMOVE A RULE-BREAKING REVIEW \(Step A on Screen\):) Tj ET
+BT /F2 8.9 Tf 1 0 0 1 58.00 193.00 Tm (APPEAL BY STAR GROUP OR ALL TOGETHER IN 1 CLICK:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.2 Tf 1 0 0 1 58.00 178.00 Tm (  1. Click "1. Copy Appeal Text" \(your personalized Google appeal is already written\).) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 58.00 178.00 Tm (  1. Click "Appeal All 1-Star", "Appeal All 2-Star", "Appeal All 3-Star", or "Appeal All 1+2+3 Star Together".) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.2 Tf 1 0 0 1 58.00 164.20 Tm (  2. Click "2. Open Google Removal Form" -- opens Google's official review removal tool.) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 58.00 164.20 Tm (  2. Click "1. Copy Full Bulk Appeal Text" AND "2. Download Bulk Appeal PDF" \(single multi-page dossier\).) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.2 Tf 1 0 0 1 58.00 150.40 Tm (  3. Paste the appeal inside Google's form and submit. \(Optional: attach a proof screenshot.\)) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 58.00 150.40 Tm (  3. Click "3A. Open Google Bulk Support Form" -> paste summary, attach the 1 PDF dossier, and submit once.) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.2 Tf 1 0 0 1 58.00 136.60 Tm (  4. Return to our app and click "3. I Submitted This on Google" to save it in your tracker.) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 58.00 136.60 Tm (  4. Click "4. Mark All Submitted to Google" to track the entire batch in My Appeals & History.) Tj ET
 Q
 q
 0.060 0.140 0.300 rg
-BT /F2 9.2 Tf 1 0 0 1 58.00 122.80 Tm (TO REPLY PUBLICLY TO A REAL CUSTOMER \(Step B on Screen\):) Tj ET
+BT /F2 8.9 Tf 1 0 0 1 58.00 122.80 Tm (NEED TO CHECK JUST ONE SINGLE REVIEW LINK?) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.2 Tf 1 0 0 1 58.00 107.80 Tm (  1. Click "Copy Polite Reply" -> click "Open Review to Post Reply" -> paste & post on Google.) Tj ET
+BT /F1 8.9 Tf 1 0 0 1 58.00 107.80 Tm (  Switch to the "Check 1 Review" tab at the top right of the dashboard anytime.) Tj ET
 Q
 q 0.850 0.880 0.920 RG 0.70 w 48.00 46.00 m 564.00 46.00 l S Q
 q
@@ -234,7 +234,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
 endobj
 8 0 obj
-<< /Length 6670 >>
+<< /Length 6680 >>
 stream
 q
 0.060 0.140 0.300 rg
@@ -242,7 +242,7 @@ q
 Q
 q
 1.000 1.000 1.000 rg
-BT /F2 14.5 Tf 1 0 0 1 48.00 764.00 Tm (TRACKING APPEALS, COMMON QUESTIONS & MENU MAP) Tj ET
+BT /F2 14.0 Tf 1 0 0 1 48.00 764.00 Tm (TRACKING BULK APPEALS, COMMON QUESTIONS & MENU MAP) Tj ET
 Q
 q
 0.840 0.900 0.990 rg
@@ -255,19 +255,19 @@ q
 Q
 q
 0.060 0.140 0.300 rg
-BT /F2 11.2 Tf 1 0 0 1 58.00 692.00 Tm (Tracking Your Submitted Appeals \("My Appeals & History"\)) Tj ET
+BT /F2 11.2 Tf 1 0 0 1 58.00 692.00 Tm (Tracking All Submitted Appeals \("My Appeals & History"\)) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.0 Tf 1 0 0 1 58.00 674.00 Tm (Click "My Appeals & History" in the left menu anytime to see every review you checked:) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 674.00 Tm (Click "My Appeals & History" in the left menu anytime to see every single & bulk review checked:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.0 Tf 1 0 0 1 58.00 661.00 Tm (- Status badges: Ready to Submit  |  Submitted to Google  |  Removed by Google!  |  Google Kept Review) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 661.00 Tm (- Live badges: Appeal Ready  |  Submitted to Google  |  Removed by Google!  |  Google Kept Review) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.0 Tf 1 0 0 1 58.00 648.00 Tm (- Re-copy any past appeal letter or polite customer reply with 1 click.) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 648.00 Tm (- Re-copy any individual or batch appeal letter or polite reply with 1 click.) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
@@ -279,7 +279,7 @@ BT /F1 9.0 Tf 1 0 0 1 58.00 622.00 Tm (- If Google keeps a rule-breaking review,
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 9.0 Tf 1 0 0 1 58.00 609.00 Tm (- Everything stays strictly private inside your own secured account.) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 58.00 609.00 Tm (- Everything stays strictly private inside your own secured multi-tenant workspace.) Tj ET
 Q
 q
 0.960 0.970 0.990 rg
@@ -292,63 +292,63 @@ BT /F2 11.2 Tf 1 0 0 1 58.00 566.00 Tm (Frequently Asked Questions \(Plain Engli
 Q
 q
 0.120 0.160 0.220 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 548.00 Tm (Q: Why do I click Submit inside Google's own form?) Tj ET
+BT /F2 9.1 Tf 1 0 0 1 58.00 548.00 Tm (Q: Why can't an app auto-delete reviews on Google with zero clicks?) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 536.20 Tm (Google strictly blocks outside apps from deleting customer reviews automatically \(Google has no) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 536.20 Tm (Google has no delete-review API and strictly forbids scraping or bots on Google Maps. AI ReviewGuard) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 525.40 Tm (delete-review API\). AI ReviewGuard writes your exact policy appeal and opens Google's official) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 525.40 Tm (automates everything allowed: bulk 1-5 star classification, policy matching, and generating ONE) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 514.60 Tm (removal form so your business profile stays 100% safe and Google-compliant.) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 514.60 Tm (Master Appeal Letter + PDF Dossier ready to attach once in Google Business Support.) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 498.80 Tm (Q: Can Google remove ANY 1-star review?) Tj ET
+BT /F2 9.1 Tf 1 0 0 1 58.00 498.80 Tm (Q: How can we pull 100% of reviews automatically without uploading files?) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 487.00 Tm (No. Google only removes reviews that break its policies \(spam links, fake non-customers, competitor) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 487.00 Tm (Connect your official Google Business Profile once under 'Auto-Sync Google Account' \(or ask your) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 476.20 Tm (ads, threats, hate speech, personal conflicts\). If a real customer disliked the wait time or price,) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 476.20 Tm (admin to add a Google Places API key\). Until connected, simply paste reviews or upload a CSV /) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 465.40 Tm (AI ReviewGuard tells you honestly and writes a calm public reply instead.) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 465.40 Tm (Google Takeout JSON export in Step 1.) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 449.60 Tm (Q: What if the reviewer was never our customer?) Tj ET
+BT /F2 9.1 Tf 1 0 0 1 58.00 449.60 Tm (Q: Should we appeal genuine 1-star or 2-star customer complaints?) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 437.80 Tm (Select "No - never visited or bought from us" before clicking Analyze. If possible, attach a quick) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 437.80 Tm (Google typically removes only policy violations \(spam, fake non-customers, competitor ads, threats,) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 427.00 Tm (screenshot showing no order or appointment matching their name -- this significantly strengthens) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 427.00 Tm (hate speech\). Keep 'Smart Filter' checked to focus appeals on rule-breakers, and use 'Copy Polite) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 416.20 Tm (your appeal.) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 416.20 Tm (Reply' for real unhappy customers.) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 400.40 Tm (Q: Does this work globally outside the United States?) Tj ET
+BT /F2 9.1 Tf 1 0 0 1 58.00 400.40 Tm (Q: Does this work worldwide outside the United States?) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 388.60 Tm (Yes! It works worldwide in every country \(Pakistan, UAE, UK, Europe, USA, Canada, Australia, Asia,) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 388.60 Tm (Yes! It works globally in every country \(Pakistan, UAE, UK, Europe, USA, Canada, Australia, Asia,) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.7 Tf 1 0 0 1 64.00 377.80 Tm (and more\) and supports reviews in multiple languages including English, Arabic, Spanish, French,) Tj ET
+BT /F1 8.7 Tf 1 0 0 1 64.00 377.80 Tm (etc.\) and analyzes reviews across multiple languages including English, Arabic, Spanish, French,) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
@@ -365,59 +365,55 @@ BT /F2 11.2 Tf 1 0 0 1 58.00 324.00 Tm (Quick Map of Your Left Menu) Tj ET
 Q
 q
 0.110 0.310 0.850 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 304.00 Tm (Check & Appeal Review:) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 58.00 304.00 Tm (Bulk Review Automation:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 304.00 Tm (Main screen: paste Google link + stars + text -> instant verdict, appeal) Tj ET
+BT /F1 8.8 Tf 1 0 0 1 194.00 304.00 Tm (Main screen: enter business link -> auto-classify 1-5 star buckets ->) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 292.80 Tm (letter & polite reply.) Tj ET
+BT /F1 8.8 Tf 1 0 0 1 194.00 292.80 Tm (1-click Bulk Appeal PDF & Copy \(+ Check 1 Review tab\).) Tj ET
 Q
 q
 0.110 0.310 0.850 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 275.10 Tm (My Appeals & History:) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 58.00 275.60 Tm (My Appeals & History:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 275.10 Tm (Track every review you checked, re-copy letters, and mark Removed / Kept) Tj ET
+BT /F1 8.8 Tf 1 0 0 1 194.00 275.60 Tm (Track every review you appealed, re-copy letters, and mark Removed /) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 263.90 Tm (/ Appealed.) Tj ET
+BT /F1 8.8 Tf 1 0 0 1 194.00 264.40 Tm (Kept / Escalated.) Tj ET
 Q
 q
 0.110 0.310 0.850 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 246.20 Tm (How It Works \(3 Steps\):) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 58.00 247.20 Tm (How It Works \(3 Steps\):) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 246.20 Tm (Built-in quick visual reminder guide anytime you need it.) Tj ET
+BT /F1 8.8 Tf 1 0 0 1 194.00 247.20 Tm (Built-in visual guide + Download PDF Guide button anytime.) Tj ET
 Q
 q
 0.110 0.310 0.850 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 228.50 Tm (Account & Settings:) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 58.00 230.00 Tm (Account & Settings:) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 228.50 Tm (Change your name, business name, password, or sign out safely.) Tj ET
+BT /F1 8.8 Tf 1 0 0 1 194.00 230.00 Tm (Change your name, business name, password, or sign out safely.) Tj ET
 Q
 q
 0.110 0.310 0.850 rg
-BT /F2 9.1 Tf 1 0 0 1 58.00 210.80 Tm (More Tools \(Optional\):) Tj ET
+BT /F2 9.0 Tf 1 0 0 1 58.00 212.80 Tm (More Tools \(Optional\):) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 210.80 Tm (Expand "More Tools" at the bottom of the menu for Worldwide Locations) Tj ET
+BT /F1 8.8 Tf 1 0 0 1 194.00 212.80 Tm (Expand "More Tools" for Worldwide Locations \(GPS + Search\), Analytics) Tj ET
 Q
 q
 0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 199.60 Tm (\(GPS + Search\), Bulk CSV Import, Analytics & PDF Reports, Google) Tj ET
-Q
-q
-0.340 0.400 0.480 rg
-BT /F1 8.9 Tf 1 0 0 1 190.00 188.40 Tm (Auto-Sync, Team Members, and Plan & Billing.) Tj ET
+BT /F1 8.8 Tf 1 0 0 1 194.00 201.60 Tm (& PDF Reports, Google Auto-Sync, Team Members, and Plan & Billing.) Tj ET
 Q
 q
 0.930 0.960 1.000 rg
@@ -430,15 +426,15 @@ BT /F2 11.0 Tf 1 0 0 1 58.00 144.00 Tm (Important Links to Bookmark) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F1 9.2 Tf 1 0 0 1 58.00 125.00 Tm (- Create Free Account:         https://reviewers-seven.vercel.app/signup) Tj ET
+BT /F1 9.1 Tf 1 0 0 1 58.00 126.00 Tm (- Live App \(Sign Up / Login\):    https://reviewers-seven.vercel.app) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F1 9.2 Tf 1 0 0 1 58.00 110.00 Tm (- Sign In to App:                  https://reviewers-seven.vercel.app/login) Tj ET
+BT /F1 9.1 Tf 1 0 0 1 58.00 111.00 Tm (- Google Bulk Support Form:     https://support.google.com/business/gethelp) Tj ET
 Q
 q
 0.120 0.160 0.220 rg
-BT /F1 9.2 Tf 1 0 0 1 58.00 95.00 Tm (- Official Google Removal:    https://support.google.com/business/workflow/9945796) Tj ET
+BT /F1 9.1 Tf 1 0 0 1 58.00 96.00 Tm (- Google Review Removal Tool: https://support.google.com/business/workflow/9945796) Tj ET
 Q
 q 0.850 0.880 0.920 RG 0.70 w 48.00 46.00 m 564.00 46.00 l S Q
 q
@@ -460,10 +456,10 @@ xref
 0000000226 00000 n 
 0000000328 00000 n 
 0000000464 00000 n 
-0000006756 00000 n 
-0000006892 00000 n 
+0000006818 00000 n 
+0000006954 00000 n 
 trailer
 << /Size 9 /Root 1 0 R >>
 startxref
-13614
+13686
 %%EOF

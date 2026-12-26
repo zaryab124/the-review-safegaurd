@@ -120,6 +120,9 @@ class Settings(BaseSettings):
     google_gbp_client_secret: str = ""
     google_gbp_redirect_uri: str = "http://localhost:3000/dashboard/integrations/google-gbp/callback"
 
+    # Official Google Places API (New) — optional API key for lawful public Place lookup
+    google_places_api_key: str = ""
+
     # Gemini AI
     ai_provider_mode: Literal["production", "dev_adapter"] = "dev_adapter"
     gemini_api_key: str = ""
@@ -274,6 +277,13 @@ class Settings(BaseSettings):
             self.google_gbp_client_id
             and self.google_gbp_client_secret
             and not self.google_gbp_client_id.startswith("REPLACE_WITH")
+        )
+
+    @property
+    def google_places_configured(self) -> bool:
+        return bool(
+            self.google_places_api_key
+            and not self.google_places_api_key.startswith("REPLACE_WITH")
         )
 
 

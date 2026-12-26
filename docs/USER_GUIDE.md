@@ -1,39 +1,38 @@
-# AI ReviewGuard — Simple 3-Step User Guide
+# AI ReviewGuard — Simple Bulk Automation User Guide
 
-**Made for non-technical business owners and team members.**  
-No technical setup, no location forms, and no spreadsheets needed. Handle any 1-star or suspicious Google review in under 1 minute.
-
----
-
-## Step 1 — Copy the Review from Google & Paste It In
-1. Sign in at **https://reviewers-seven.vercel.app/login** (or create a free account at **https://reviewers-seven.vercel.app/signup**).
-2. On Google Maps or Google Search, find the review, click the **3 dots (⋮)** next to it -> **Share review** -> **Copy link**.
-3. On the main screen (**Check & Appeal Review**):
-   - **1. Paste the Google Review Link**
-   - **2. Tap the Star Rating** (1 to 5 stars — defaults to 1 Star)
-   - **3. Paste the Review Text**
-   - **4. Pick whether they were a real customer** (*Not sure* / *No — never visited us* / *Yes — real customer*)
-4. Click **Analyze & Prepare Appeal**.
+> **Live App:** https://reviewers-seven.vercel.app  
+> **Printable PDF Guide:** https://reviewers-seven.vercel.app/AI-ReviewGuard-User-Guide.pdf
 
 ---
 
-## Step 2 — Read Your Plain-English Result
-In 2 seconds, AI ReviewGuard tells you clearly what to do:
-- **Red ("Strong Case to Appeal & Remove on Google"):** The review breaks Google's rules (spam link, fake attack, competitor, threats, hate speech). Use **Step A (Google Removal Appeal)**.
-- **Yellow ("Possible Removal — Attach Quick Proof First"):** Upload an optional screenshot showing no receipt/booking for that person, then submit **Step A**.
-- **Blue ("Real Customer Complaint — Reply Politely Instead"):** Google rarely removes a real customer's opinion (even 1 star), so use **Step B (Polite Public Reply)** to protect your reputation with future customers.
-- **Green ("Great Review — Thank Your Customer"):** Copy the thank-you reply in **Step B**.
+## Step 1: Enter Your Business Website or Location Link & Load Reviews Once
+1. Sign up at https://reviewers-seven.vercel.app/signup (or log in at https://reviewers-seven.vercel.app/login).
+2. You land directly on **Bulk Review Automation**.
+3. Paste your **Business Website URL** (`https://mybusiness.com`), **Google Maps Link**, or **Business Name & City**.
+4. Bring in all your reviews at once using whichever way is easiest:
+   - **Paste All Reviews at Once** (up to 250 reviews in one paste, e.g. `1 star | Name | Text`, `2 stars | ...`, `3 stars | ...`), OR
+   - **Upload CSV / Google Takeout JSON File** (download the CSV template in 1 click if needed), OR
+   - **Auto-Sync Google Business Profile** (connect official Google OAuth once to pull 100% of reviews automatically).
+5. Click **Load Business & Auto-Classify All Reviews (1★–5★)**.
 
 ---
 
-## Step 3 — Submit Your Appeal or Reply on Google
-- **To Appeal & Remove on Google:**
-  1. Click **1. Copy Appeal Text** (you can edit any sentence first if you want).
-  2. Click **2. Open Google Removal Form** — this opens Google's official review removal tool (`support.google.com/business/workflow/9945796`). Paste your appeal there and submit.
-  3. Come back and click **3. I Submitted This on Google**.
-- **To Reply Publicly to a Customer:**
-  1. Click **Copy Polite Reply**.
-  2. Click **Open Review to Post Reply** and paste it on Google.
-- **Track Everything:** Open **My Appeals & History** in the left menu anytime to mark when **Google Removed It!**, **Google Kept It**, or click **Appeal Again on Google**.
+## Step 2: Review Automatic 1★, 2★, 3★, 4★ & 5★ Star Buckets
+AI ReviewGuard automatically sorts EVERY review into visual star buckets:
+- **1-Star Bucket** — shows total count & how many break Google's policies (with a 1-click **Appeal All 1★** button)
+- **2-Star Bucket** — with a 1-click **Appeal All 2★** button
+- **3-Star Bucket** — with a 1-click **Appeal All 3★** button
+- **4-Star & 5-Star Buckets** — ready-made thank-you replies you can copy in 1 click
 
-> **Need advanced features?** Click **More Tools** in the bottom of the left menu to access Locations (with global GPS & worldwide search), Bulk CSV Import, Analytics & PDF Exports, Team Members, and Plan & Billing.
+Click **Appeal All 1★ + 2★ + 3★ Together** (or pick any single star bucket) to bundle them all at once.
+
+---
+
+## Step 3: Submit ONE Master Bulk Appeal Dossier to Google
+In 1 click, AI ReviewGuard approves every selected review and prepares:
+1. **1. Copy Full Bulk Appeal Text** — one structured message covering all selected 1★, 2★ & 3★ reviews with exact Google policies.
+2. **2. Download Bulk Appeal PDF** (and optional CSV) — a single printable dossier you can attach directly to Google Support.
+3. **3A. Open Google Bulk Support Form** (https://support.google.com/business/gethelp) to submit the entire batch in one ticket, OR **3B. Google Review Removal Tool** (https://support.google.com/business/workflow/9945796).
+4. **4. Mark All Submitted to Google** — updates every review in the batch at once and tracks them in **My Appeals & History**.
+
+> **Single Review Mode:** Want to check just 1 review link quickly? Switch to the **Check 1 Review** tab at the top right of the dashboard anytime.

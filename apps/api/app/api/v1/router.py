@@ -7,6 +7,7 @@ from app.api.v1 import (
     analytics,
     auth,
     billing,
+    bulk_automation,
     clients,
     dashboard,
     evidence,
@@ -38,6 +39,7 @@ api_v1_router.include_router(intelligence.router)
 api_v1_router.include_router(evidence.router)
 api_v1_router.include_router(reports.router)
 api_v1_router.include_router(quick_check.router)
+api_v1_router.include_router(bulk_automation.router)
 api_v1_router.include_router(responses.router)
 api_v1_router.include_router(analytics.router)
 api_v1_router.include_router(agency.router)

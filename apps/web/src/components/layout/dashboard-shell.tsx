@@ -58,7 +58,7 @@ interface NavItem {
 }
 
 const BUSINESS_PRIMARY_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Check & Appeal Review", icon: ShieldCheck, exact: true },
+  { href: "/dashboard", label: "Bulk Review Automation", icon: ShieldCheck, exact: true },
   { href: "/dashboard/cases", label: "My Appeals & History", icon: FileCheck2 },
   { href: "/dashboard/guide", label: "How It Works (3 Steps)", icon: BookOpen },
   { href: "/dashboard/settings", label: "Account & Settings", icon: Settings }

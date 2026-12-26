@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, Copy, Download, Link2, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Download, FileText, Globe, Layers } from "lucide-react";
 
 import {
   Badge,
@@ -16,37 +16,38 @@ import {
 const SIMPLE_3_STEPS = [
   {
     step: "Step 1",
-    icon: Link2,
-    title: "Copy the Google Review Link & Paste It Here",
+    icon: Globe,
+    title: "Enter Your Business Website or Location Link Once & Load Reviews in Bulk",
     description:
-      "Find the bad or suspicious review on Google Maps or Google Search. Click the 3 dots next to it → Share review → Copy link.",
+      "Open 'Bulk Review Automation' and paste your business website link, Google Maps link, or business name & city.",
     bullets: [
-      "Open 'Check & Appeal Review' in this app.",
-      "Paste the Google link, tap the star rating (1 to 5 stars), and paste the review words.",
-      "Tell us if they were a real customer or someone who never visited you, then click 'Analyze & Prepare Appeal'."
+      "Load all your reviews at once by pasting multiple reviews, uploading a CSV / Google Takeout JSON file, or connecting your Google Business Profile for official auto-sync.",
+      "Click 'Load Business & Auto-Classify All Reviews (1★–5★)' — every review is analyzed and grouped automatically in seconds.",
+      "Need to check just 1 quick review link instead? Tap the 'Check 1 Review' tab at the top right."
     ]
   },
   {
     step: "Step 2",
-    icon: ShieldCheck,
-    title: "See Instantly Whether You Should Appeal or Reply",
+    icon: Layers,
+    title: "View Classified 1★, 2★, 3★, 4★ & 5★ Star Buckets Automatically",
     description:
-      "In 2 seconds, we explain in plain English whether the review breaks Google's rules.",
+      "All reviews are sorted into clickable star cards showing which ones break Google's rules versus real customer complaints.",
     bullets: [
-      "Red / Yellow verdict (Spam, Fake review, Threats, Competitor, Never a customer): You have a case to ask Google to remove it.",
-      "Blue verdict (Real unhappy 1-star customer): Google rarely deletes real customer opinions, so we write a calm, polite public reply for you instead."
+      "Click any Star Card (1-Star, 2-Star, 3-Star, 4-Star, or 5-Star) to inspect that group.",
+      "Each review shows a plain-English verdict: Strong Removal Case (Red), Needs Proof (Amber), Real Customer Complaint (Blue), or Positive Review (Green).",
+      "Use the Smart Filter checkbox to include only policy-violating reviews in your bulk appeal."
     ]
   },
   {
     step: "Step 3",
-    icon: Copy,
-    title: "Copy Your Appeal or Reply & Submit in 1 Click",
+    icon: FileText,
+    title: "Appeal All 1★, 2★ & 3★ Reviews Together in One Click",
     description:
-      "No writing from scratch — everything is already written for you.",
+      "No more submitting one review at a time — generate ONE Master Bulk Google Appeal Pack & PDF Dossier.",
     bullets: [
-      "To remove a rule-breaking review: click '1. Copy Appeal Text', click '2. Open Google Removal Form', paste it on Google, and click '3. I Submitted This on Google'.",
-      "To reply to a real customer: click 'Copy Polite Reply', click 'Open Review to Post Reply', and paste it on Google.",
-      "Track all your submitted appeals anytime in 'My Appeals & History'."
+      "Click 'Appeal All 1★', 'Appeal All 2★', 'Appeal All 3★', or 'Appeal All 1★ + 2★ + 3★ Together'.",
+      "Click '1. Copy Full Bulk Appeal Text' and '2. Download Bulk Appeal PDF' (a single formatted dossier covering every selected review).",
+      "Click '3A. Open Google Bulk Support Form' (to attach your 1 PDF dossier in a single Google submission) or '3B. Google Review Removal Tool', then click '4. Mark All Submitted' to track every appeal in My Appeals & History."
     ]
   }
 ];
@@ -63,7 +64,7 @@ export default function UserWorkingFlowGuidePage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            No technical setup needed — handle any 1-star or suspicious Google review in under 1 minute.
+            Enter your business once, auto-classify all 1★–5★ reviews in bulk, and prepare ONE master Google appeal pack.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -75,7 +76,7 @@ export default function UserWorkingFlowGuidePage() {
           </Button>
           <Button size="sm" asChild>
             <Link href="/dashboard">
-              Check a Review Now
+              Open Bulk Automation
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Button>
@@ -114,9 +115,9 @@ export default function UserWorkingFlowGuidePage() {
       </div>
 
       <Card className="border-border bg-muted/20">
-        <CardContent className="p-4 text-xs text-muted-foreground">
-          <strong className="text-foreground">Why do you click Submit on Google yourself?</strong>{" "}
-          Google does not allow any outside app to automatically delete customer reviews from someone&apos;s Google Business Profile. AI ReviewGuard writes the exact policy appeal for you and opens Google&apos;s official removal form so your appeal stays 100% safe and Google-compliant.
+        <CardContent className="p-4 text-xs text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">Why Google requires your 1-click upload inside Google Support:</strong>{" "}
+          Google does not provide any delete-review API and blocks unauthorized scraping or bots. AI ReviewGuard automates everything Google allows — bulk 1★–5★ classification, policy matching, polite replies, and generating ONE complete Master Bulk Appeal Letter + PDF Dossier ready to attach in a single Google Business Profile Support submission.
         </CardContent>
       </Card>
     </div>

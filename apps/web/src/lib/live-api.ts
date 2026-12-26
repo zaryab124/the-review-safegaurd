@@ -267,6 +267,40 @@ export async function liveDownloadBlob(
   window.URL.revokeObjectURL(url);
 }
 
+export async function liveDownloadPostBlob(
+  path: string,
+  body: unknown,
+  filenameFallback: string
+): Promise<void> {
+  const tokens = getStoredTokens();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (tokens?.accessToken) {
+    headers["Authorization"] = `Bearer ${tokens.accessToken}`;
+  }
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  const response = await fetch(`/api/v1${normalized}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+    cache: "no-store"
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match?.[1] || filenameFallback;
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export function buildIdempotencyKey(prefix: string): string {
   const rand =
     typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -856,5 +890,155 @@ export const liveApi = {
   getAdminAuditLogs: () =>
     liveRequest<{ items: Array<Record<string, any>> }>("/admin/audit-logs", {
       adminAuth: true
-    })
+    }),
+
+  // Bulk Location Auto-Classifier & 1-Click Batch Appeal Engine
+  getBulkWorkspace: (locationId?: string) =>
+    liveRequest<BulkWorkspaceResponse>(
+      locationId
+        ? `/bulk-automation/workspace?location_id=${encodeURIComponent(locationId)}`
+        : "/bulk-automation/workspace"
+    ),
+  loadBulkLocation: (payload: {
+    business_input?: string;
+    existing_location_id?: string;
+    csv_or_json_content?: string;
+    plain_text_reviews?: string;
+    default_rating?: number;
+    auto_analyze?: boolean;
+  }) =>
+    liveRequest<BulkLocationLoadResponse>("/bulk-automation/load-location", {
+      method: "POST",
+      body: payload
+    }),
+  prepareBulkAppealPack: (payload: {
+    location_id: string;
+    star_ratings: number[];
+    review_ids?: string[];
+    only_policy_violations?: boolean;
+    not_real_customers_note?: string;
+  }) =>
+    liveRequest<BulkAppealPackResponse>("/bulk-automation/bulk-appeal", {
+      method: "POST",
+      body: payload
+    }),
+  exportBulkAppealPack: (payload: {
+    location_id: string;
+    star_ratings: number[];
+    review_ids?: string[];
+    only_policy_violations?: boolean;
+    not_real_customers_note?: string;
+    format: "pdf" | "csv" | "txt";
+  }) =>
+    liveDownloadPostBlob(
+      "/bulk-automation/bulk-appeal/export",
+      payload,
+      `bulk-google-appeal.${payload.format}`
+    ),
+  bulkUpdateAppealStatus: (
+    report_ids: string[],
+    simple_status: "submitted" | "removed" | "not_removed" | "appealed",
+    note?: string
+  ) =>
+    liveRequest<{ updated_count: number; simple_status: string }>(
+      "/bulk-automation/bulk-status",
+      {
+        method: "POST",
+        body: { report_ids, simple_status, note }
+      }
+    ),
+  downloadBulkCsvTemplate: () =>
+    liveDownloadBlob(
+      "/bulk-automation/sample-template",
+      "reviewguard-bulk-upload-template.csv"
+    )
 };
+
+export interface BulkStarBucketStats {
+  total: number;
+  appealable: number;
+  genuine: number;
+  submitted: number;
+  removed: number;
+}
+
+export interface BulkClassifiedReview {
+  review_id: string;
+  report_id: string | null;
+  response_id: string | null;
+  reviewer_name: string;
+  rating: number;
+  review_text: string;
+  published_at: string;
+  google_review_url: string | null;
+  verdict_level: "strong_removal_case" | "needs_proof" | "reply_recommended" | "positive_review";
+  verdict_headline: string;
+  plain_category: string;
+  policy_name: string;
+  explanation: string;
+  violation_likelihood: number;
+  appeal_eligible: boolean;
+  report_status: string;
+  appeal_letter: string;
+  customer_reply: string | null;
+}
+
+export interface BulkActiveLocationData {
+  location: {
+    id: string;
+    name: string;
+    address: string | null;
+    city: string | null;
+    country_code: string | null;
+    website_url: string | null;
+    google_maps_url: string | null;
+    google_place_id: string | null;
+    gbp_connected: boolean;
+    places_api_configured: boolean;
+  };
+  summary: {
+    total_reviews: number;
+    average_rating: number;
+    total_appealable: number;
+    by_star: Record<string, BulkStarBucketStats>;
+  };
+  buckets: Record<string, BulkClassifiedReview[]>;
+  official_google_removal_tool_url: string;
+  official_google_bulk_support_url: string;
+}
+
+export interface BulkWorkspaceResponse {
+  locations: Array<{
+    id: string;
+    name: string;
+    address: string | null;
+    review_total_count: number;
+    review_average_rating: number | null;
+  }>;
+  active: BulkActiveLocationData | null;
+  gbp_connected: boolean;
+  places_api_configured: boolean;
+  official_google_removal_tool_url: string;
+  official_google_bulk_support_url: string;
+}
+
+export interface BulkLocationLoadResponse {
+  imported_count: number;
+  duplicate_count: number;
+  classified_count: number;
+  honest_sync_notice: string;
+  active: BulkActiveLocationData;
+}
+
+export interface BulkAppealPackResponse {
+  location_id: string;
+  business_name: string;
+  case_count: number;
+  star_breakdown: Record<string, number>;
+  report_ids: string[];
+  master_appeal_text: string;
+  compliance_note: string;
+  official_google_removal_tool_url: string;
+  official_google_bulk_support_url: string;
+  cases: BulkClassifiedReview[];
+}
