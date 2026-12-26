@@ -102,6 +102,8 @@ export function BulkAutomationPanel() {
   const [fileContent, setFileContent] = React.useState("");
   const [fileName, setFileName] = React.useState("");
   const [submittingLoad, setSubmittingLoad] = React.useState(false);
+  const [connectingGbp, setConnectingGbp] = React.useState(false);
+  const [syncingGbp, setSyncingGbp] = React.useState(false);
   const [syncNotice, setSyncNotice] = React.useState<string | null>(null);
 
   // Step 2 & 3: Star Bucket Filter & Selection
@@ -186,6 +188,57 @@ export function BulkAutomationPanel() {
         description: "Please select a .csv or .json (Google Takeout) file.",
         variant: "destructive"
       });
+    }
+  };
+
+  const handleConnectGoogleOAuth = async () => {
+    setConnectingGbp(true);
+    try {
+      const start = await liveApi.startGbpOAuth();
+      if (start.mode === "production" && start.authorization_url) {
+        window.location.href = start.authorization_url;
+        return;
+      }
+      toast({
+        title: "Add Google OAuth Credentials in Vercel First",
+        description:
+          "Set GOOGLE_GBP_MODE=production, GOOGLE_GBP_CLIENT_ID, and GOOGLE_GBP_CLIENT_SECRET on Vercel (ai-reviewguard-api), then click Connect again.",
+        variant: "default"
+      });
+    } catch (err) {
+      toast({
+        title: "Could not start Google connection",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setConnectingGbp(false);
+    }
+  };
+
+  const handleSyncGbpNow = async () => {
+    setSyncingGbp(true);
+    setAppealPack(null);
+    setBatchSubmitted(false);
+    try {
+      const res = await liveApi.syncBulkGbp();
+      const summary = `Synced ${res.locations_synced} Google location(s), pulled ${res.reviews_created} new review(s), and classified ${res.classified_count} review(s) into 1★–5★ buckets!`;
+      setSyncNotice(summary);
+      const ws = await liveApi.getBulkWorkspace(res.active?.location.id);
+      hydrateFromWorkspace(ws);
+      toast({
+        title: "Google Reviews Synced & Classified!",
+        description: summary,
+        variant: "success"
+      });
+    } catch (err) {
+      toast({
+        title: "Google Sync Failed",
+        description: err instanceof Error ? err.message : "Connect your Google account first.",
+        variant: "destructive"
+      });
+    } finally {
+      setSyncingGbp(false);
     }
   };
 
@@ -564,25 +617,101 @@ export function BulkAutomationPanel() {
               ) : null}
 
               {importTab === "google" ? (
-                <div className="rounded-lg border border-border bg-muted/20 p-4 space-y-2.5 text-xs">
-                  <p className="font-semibold text-foreground">
-                    Full Official Google Auto-Sync (Zero Manual Export)
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    Google blocks unauthorized scraping of public Google Maps pages, so to pull 100% of your reviews automatically without uploading files, connect your official Google Business Profile account once:
-                  </p>
+                <div className="rounded-lg border border-border bg-muted/20 p-4 space-y-3 text-xs">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-lg border border-border bg-background p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">
+                          1. Instant Link Lookup (Google Places API)
+                        </span>
+                        <Badge variant={workspace?.places_api_configured ? "success" : "warning"}>
+                          {workspace?.places_api_configured ? "Active" : "Needs Key"}
+                        </Badge>
+                      </div>
+                      <p className="text-muted-foreground leading-relaxed">
+                        Type any business name, city, website, or Maps link in Box 1 and click Load to pull official Google Place info &amp; public reviews automatically.
+                      </p>
+                    </div>
+
+                    <div className="rounded-lg border border-border bg-background p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">
+                          2. 100% Full Review Sync (Google Business OAuth)
+                        </span>
+                        <Badge
+                          variant={
+                            workspace?.gbp_connected
+                              ? "success"
+                              : workspace?.gbp_oauth_configured
+                                ? "default"
+                                : "warning"
+                          }
+                        >
+                          {workspace?.gbp_connected
+                            ? "Connected"
+                            : workspace?.gbp_oauth_configured
+                              ? "Ready to Connect"
+                              : "Needs OAuth Keys"}
+                        </Badge>
+                      </div>
+                      <p className="text-muted-foreground leading-relaxed">
+                        Connect your official Google Business Profile once to pull ALL 1★–5★ reviews automatically and publish approved replies back to Google.
+                      </p>
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {workspace?.gbp_connected ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={syncingGbp}
+                        onClick={() => void handleSyncGbpNow()}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        {syncingGbp
+                          ? "Syncing All Google Reviews..."
+                          : "1-Click Sync All Google Reviews Now"}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={connectingGbp}
+                        onClick={() => void handleConnectGoogleOAuth()}
+                      >
+                        <Plug className="h-3.5 w-3.5" />
+                        {connectingGbp
+                          ? "Opening Google Sign-In..."
+                          : "Connect Google Business Profile (Official OAuth)"}
+                      </Button>
+                    )}
+
                     <Button type="button" size="sm" variant="outline" asChild>
                       <Link href="/dashboard/integrations/google-business-profile">
-                        <Plug className="h-3.5 w-3.5" />
-                        {workspace?.gbp_connected
-                          ? "Manage Connected Google Business Account"
-                          : "Connect Google Business Profile (Official OAuth)"}
+                        Manage Google Integration
                       </Link>
                     </Button>
-                    {workspace?.places_api_configured ? (
-                      <Badge variant="success">Google Places API Active</Badge>
-                    ) : null}
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        void copyText(
+                          "https://reviewers-seven.vercel.app/dashboard/integrations/google-gbp/callback",
+                          "redirect-uri",
+                          "Google OAuth Redirect URI"
+                        )
+                      }
+                    >
+                      {copiedKey === "redirect-uri" ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      Copy Redirect URI
+                    </Button>
                   </div>
                 </div>
               ) : null}
@@ -595,6 +724,18 @@ export function BulkAutomationPanel() {
                   ? "Loading & Auto-Classifying Reviews..."
                   : "Load Business & Auto-Classify All Reviews (1★–5★)"}
               </Button>
+              {workspace?.gbp_connected ? (
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="secondary"
+                  disabled={syncingGbp}
+                  onClick={() => void handleSyncGbpNow()}
+                >
+                  <Plug className="h-4 w-4" />
+                  {syncingGbp ? "Syncing Google..." : "Sync All Google Business Reviews"}
+                </Button>
+              ) : null}
             </div>
 
             {syncNotice ? (

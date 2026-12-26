@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, Plug, RefreshCw, Unplug } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CheckCircle2, Plug, RefreshCw, Sparkles, Unplug } from "lucide-react";
 
 import {
   Badge,
@@ -19,7 +20,9 @@ import {
 import { DashboardSkeleton } from "@/components/charts/metrics-charts";
 import { liveApi } from "@/lib/live-api";
 
-export default function GoogleBusinessProfilePage() {
+function GoogleBusinessProfileInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [integrations, setIntegrations] = React.useState<Array<Record<string, any>>>([]);
   const [syncRuns, setSyncRuns] = React.useState<Array<Record<string, any>>>([]);
@@ -27,6 +30,7 @@ export default function GoogleBusinessProfilePage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const handledCallbackRef = React.useRef(false);
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -50,6 +54,56 @@ export default function GoogleBusinessProfilePage() {
   React.useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  // Also support Google redirecting directly to /dashboard/integrations/google-business-profile?code=...&state=...
+  React.useEffect(() => {
+    const code = searchParams.get("code");
+    const state = searchParams.get("state");
+    if (!code || !state || handledCallbackRef.current) return;
+    handledCallbackRef.current = true;
+    setBusy(true);
+    (async () => {
+      try {
+        await liveApi.completeGbpOAuth({ state, code });
+        const synced = await liveApi.syncBulkGbp();
+        toast({
+          title: "Google Business Profile Connected & Synced!",
+          description: `Pulled ${synced.reviews_created} review(s) across ${synced.locations_synced} location(s) and classified 1★–5★ buckets.`,
+          variant: "success"
+        });
+        router.replace("/dashboard");
+      } catch (err) {
+        toast({
+          title: "Could not finish Google OAuth",
+          description: err instanceof Error ? err.message : "Please try connecting again.",
+          variant: "destructive"
+        });
+      } finally {
+        setBusy(false);
+      }
+    })();
+  }, [router, searchParams, toast]);
+
+  const handleFullAutoSync = async () => {
+    setBusy(true);
+    try {
+      const res = await liveApi.syncBulkGbp();
+      toast({
+        title: "All Google Locations & Reviews Synced!",
+        description: `Synced ${res.locations_synced} location(s), pulled ${res.reviews_created} new review(s), and auto-classified ${res.classified_count} into 1★–5★ buckets.`,
+        variant: "success"
+      });
+      router.push("/dashboard");
+    } catch (err) {
+      toast({
+        title: "Auto-sync failed",
+        description: err instanceof Error ? err.message : "Connect your Google account first.",
+        variant: "destructive"
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleConnect = async () => {
     setBusy(true);
@@ -137,11 +191,17 @@ export default function GoogleBusinessProfilePage() {
             Uses official Google OAuth (`business.manage`) — strictly separate from Google Sign-In.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => void loadData()}>
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
           </Button>
+          {integrations.some((i) => i.status === "connected" || i.status === "dev_adapter") ? (
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void handleFullAutoSync()}>
+              <Sparkles className="h-3.5 w-3.5" />
+              1-Click Sync &amp; Classify All Reviews
+            </Button>
+          ) : null}
           <Button size="sm" disabled={busy} onClick={() => void handleConnect()}>
             <Plug className="h-3.5 w-3.5" />
             Connect Google Business Profile
@@ -244,5 +304,13 @@ export default function GoogleBusinessProfilePage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function GoogleBusinessProfilePage() {
+  return (
+    <React.Suspense fallback={<DashboardSkeleton cards={2} />}>
+      <GoogleBusinessProfileInner />
+    </React.Suspense>
   );
 }

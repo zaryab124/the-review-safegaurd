@@ -42,6 +42,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 from reporting import ReportWorkflowState
+from review_ingestion import GbpLocation
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,7 +68,12 @@ from app.db.models import (
     Tenant,
 )
 from app.db.session import get_db_session
-from app.services import intelligence_service, reporting_service, response_studio_service
+from app.services import (
+    gbp_sync_service,
+    intelligence_service,
+    reporting_service,
+    response_studio_service,
+)
 from app.services.audit import record_audit_event
 
 router = APIRouter(prefix="/bulk-automation", tags=["Bulk Location Automation & Batch Appeals"])
@@ -727,8 +733,8 @@ async def _serialize_location_buckets(
         await session.execute(
             select(func.count(Integration.id)).where(
                 Integration.tenant_id == tenant_id,
-                Integration.provider == "google_business_profile",
-                Integration.status == "connected",
+                Integration.oauth_purpose == "google_business_profile",
+                Integration.status.in_(("connected", "dev_adapter")),
             )
         )
     ).scalar_one() > 0
@@ -872,6 +878,7 @@ async def _serialize_location_buckets(
             "google_maps_url": loc_profiles.get("google_maps_url") if isinstance(loc_profiles, dict) else None,
             "google_place_id": location.external_place_id,
             "gbp_connected": gbp_connected,
+            "gbp_oauth_configured": settings.google_gbp_configured and settings.google_gbp_mode == "production",
             "places_api_configured": settings.google_places_configured,
         },
         "summary": {
@@ -947,11 +954,12 @@ async def get_bulk_workspace(
         await session.execute(
             select(func.count(Integration.id)).where(
                 Integration.tenant_id == principal.tenant_id,
-                Integration.provider == "google_business_profile",
-                Integration.status == "connected",
+                Integration.oauth_purpose == "google_business_profile",
+                Integration.status.in_(("connected", "dev_adapter")),
             )
         )
     ).scalar_one() > 0
+    gbp_oauth_ready = settings.google_gbp_configured and settings.google_gbp_mode == "production"
 
     loc_list = [
         {
@@ -980,6 +988,8 @@ async def get_bulk_workspace(
             "locations": [],
             "active": None,
             "gbp_connected": gbp_connected,
+            "gbp_oauth_configured": gbp_oauth_ready,
+            "gbp_redirect_uri": settings.google_gbp_redirect_uri,
             "places_api_configured": settings.google_places_configured,
             "official_google_removal_tool_url": OFFICIAL_GOOGLE_REMOVAL_URL,
             "official_google_bulk_support_url": OFFICIAL_GOOGLE_BULK_SUPPORT_URL,
@@ -995,6 +1005,8 @@ async def get_bulk_workspace(
         "locations": loc_list,
         "active": active_payload,
         "gbp_connected": gbp_connected,
+        "gbp_oauth_configured": gbp_oauth_ready,
+        "gbp_redirect_uri": settings.google_gbp_redirect_uri,
         "places_api_configured": settings.google_places_configured,
         "official_google_removal_tool_url": OFFICIAL_GOOGLE_REMOVAL_URL,
         "official_google_bulk_support_url": OFFICIAL_GOOGLE_BULK_SUPPORT_URL,
@@ -1696,6 +1708,218 @@ async def bulk_update_appeal_status(
     )
     await session.commit()
     return {"updated_count": updated_count, "simple_status": payload.simple_status}
+
+
+@router.post(
+    "/sync-gbp",
+    summary="One-click official Google Business Profile auto-discover, full review sync & 1-5 star bulk classification",
+)
+async def sync_connected_gbp_and_classify_all(
+    request: Request,
+    principal: Annotated[AuthPrincipal, Depends(require_permission(Permission.REVIEWS_TRIAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> dict[str, Any]:
+    if principal.tenant_id is None:
+        raise AuthorizationError("Active workspace required.")
+
+    integration = (
+        await session.execute(
+            select(Integration)
+            .where(
+                Integration.tenant_id == principal.tenant_id,
+                Integration.oauth_purpose == "google_business_profile",
+                Integration.status.in_(("connected", "dev_adapter")),
+            )
+            .order_by(Integration.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if integration is None:
+        raise AppError(
+            code="GBP_NOT_CONNECTED",
+            message="Connect your Google Business Profile account first before running full Google review sync.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    # 1. Auto-discover all authorized Google Business Profile accounts & locations
+    accounts = await gbp_sync_service.list_authorized_accounts(
+        session, integration=integration, settings=settings
+    )
+    connected_locations: list[Location] = []
+    for acct in accounts[:10]:
+        page = await gbp_sync_service.list_accessible_locations(
+            session,
+            integration=integration,
+            settings=settings,
+            account_name=acct.account_name,
+            page_size=50,
+        )
+        raw_locs = page.get("items") or []
+        if raw_locs:
+            parsed_locs = [GbpLocation.model_validate(item) for item in raw_locs]
+            saved_locs = await gbp_sync_service.connect_gbp_locations(
+                session,
+                tenant_id=principal.tenant_id,
+                integration=integration,
+                locations_to_connect=parsed_locs,
+                actor_user_id=principal.user_id,
+                request=request,
+            )
+            connected_locations.extend(saved_locs)
+
+    if not connected_locations:
+        connected_locations = list(
+            (
+                await session.execute(
+                    select(Location).where(
+                        Location.tenant_id == principal.tenant_id,
+                        Location.integration_id == integration.id,
+                        Location.is_active.is_(True),
+                    )
+                )
+            ).scalars().all()
+        )
+
+    # 2. Sync ALL reviews across every connected Google Business location + auto-classify into 1-5 star buckets
+    total_created = 0
+    total_updated = 0
+    total_classified = 0
+
+    for loc in connected_locations:
+        run = await gbp_sync_service.sync_location_reviews(
+            session,
+            tenant_id=principal.tenant_id,
+            location=loc,
+            integration=integration,
+            settings=settings,
+            sync_mode="incremental",
+            page_size=50,
+            max_pages=10,
+            actor_user_id=principal.user_id,
+            request=request,
+        )
+        total_created += int(run.reviews_created or 0)
+        total_updated += int(run.reviews_updated or 0)
+
+        loc_reviews = (
+            await session.execute(
+                select(Review)
+                .where(Review.tenant_id == principal.tenant_id, Review.location_id == loc.id)
+                .order_by(Review.created_at.desc())
+                .limit(250)
+            )
+        ).scalars().all()
+        if not loc_reviews:
+            continue
+
+        rev_ids = [r.id for r in loc_reviews]
+        analyzed_ids = set(
+            (
+                await session.execute(
+                    select(ReviewAnalysis.review_id).where(
+                        ReviewAnalysis.tenant_id == principal.tenant_id,
+                        ReviewAnalysis.review_id.in_(rev_ids),
+                    )
+                )
+            ).scalars().all()
+        )
+        report_ids = set(
+            (
+                await session.execute(
+                    select(Report.review_id).where(
+                        Report.tenant_id == principal.tenant_id,
+                        Report.review_id.in_(rev_ids),
+                    )
+                )
+            ).scalars().all()
+        )
+        response_ids = set(
+            (
+                await session.execute(
+                    select(ReviewResponse.review_id).where(
+                        ReviewResponse.tenant_id == principal.tenant_id,
+                        ReviewResponse.review_id.in_(rev_ids),
+                    )
+                )
+            ).scalars().all()
+        )
+
+        for rev in loc_reviews:
+            is_violation = False
+            if rev.id not in analyzed_ids:
+                analysis_res, _ = await intelligence_service.analyze_stored_review(
+                    session,
+                    tenant_id=principal.tenant_id,
+                    review_id=rev.id,
+                    settings=settings,
+                    actor_user_id=principal.user_id,
+                    force_reanalysis=False,
+                )
+                total_classified += 1
+                is_violation = analysis_res.primary_classification in VIOLATION_CATEGORIES
+
+            if rev.id not in report_ids and (rev.rating <= 3 or is_violation):
+                await reporting_service.prepare_ai_report(
+                    session,
+                    tenant_id=principal.tenant_id,
+                    review_id=rev.id,
+                    actor_user_id=principal.user_id,
+                    business_name_override=loc.name,
+                    initial_status=ReportWorkflowState.READY_FOR_APPROVAL,
+                )
+
+            if rev.id not in response_ids:
+                tone = ResponseTone.EMPATHETIC if rev.rating <= 2 else ResponseTone.FRIENDLY
+                await response_studio_service.generate_review_response(
+                    session,
+                    tenant_id=principal.tenant_id,
+                    review_id=rev.id,
+                    settings=settings,
+                    actor_user_id=principal.user_id,
+                    tone=tone,
+                    preferred_length=ResponseLength.MEDIUM,
+                )
+
+    await record_audit_event(
+        session,
+        action="bulk_automation.gbp_full_sync_completed",
+        resource_type="integration",
+        resource_id=str(integration.id),
+        tenant_id=principal.tenant_id,
+        actor_user_id=principal.user_id,
+        request=request,
+        details={
+            "locations_synced": len(connected_locations),
+            "reviews_created": total_created,
+            "reviews_updated": total_updated,
+            "classified_count": total_classified,
+        },
+    )
+    await session.commit()
+
+    primary_loc = (
+        max(connected_locations, key=lambda item: int(item.review_total_count or 0))
+        if connected_locations
+        else None
+    )
+    active_payload = (
+        await _serialize_location_buckets(
+            session,
+            tenant_id=principal.tenant_id,
+            location=primary_loc,
+            settings=settings,
+        )
+        if primary_loc is not None
+        else None
+    )
+    return {
+        "locations_synced": len(connected_locations),
+        "reviews_created": total_created,
+        "reviews_updated": total_updated,
+        "classified_count": total_classified,
+        "active": active_payload,
+    }
 
 
 @router.get(

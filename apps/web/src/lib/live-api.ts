@@ -951,7 +951,17 @@ export const liveApi = {
     liveDownloadBlob(
       "/bulk-automation/sample-template",
       "reviewguard-bulk-upload-template.csv"
-    )
+    ),
+  syncBulkGbp: () =>
+    liveRequest<{
+      locations_synced: number;
+      reviews_created: number;
+      reviews_updated: number;
+      classified_count: number;
+      active: BulkActiveLocationData | null;
+    }>("/bulk-automation/sync-gbp", {
+      method: "POST"
+    })
 };
 
 export interface BulkStarBucketStats {
@@ -994,6 +1004,7 @@ export interface BulkActiveLocationData {
     google_maps_url: string | null;
     google_place_id: string | null;
     gbp_connected: boolean;
+    gbp_oauth_configured?: boolean;
     places_api_configured: boolean;
   };
   summary: {
@@ -1017,6 +1028,8 @@ export interface BulkWorkspaceResponse {
   }>;
   active: BulkActiveLocationData | null;
   gbp_connected: boolean;
+  gbp_oauth_configured?: boolean;
+  gbp_redirect_uri?: string;
   places_api_configured: boolean;
   official_google_removal_tool_url: string;
   official_google_bulk_support_url: string;

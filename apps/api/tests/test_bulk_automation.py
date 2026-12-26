@@ -247,3 +247,45 @@ async def test_bulk_location_classify_star_buckets_appeal_export_and_isolation(
     tpl = await bulk_env.get("/api/v1/bulk-automation/sample-template")
     assert tpl.status_code == 200
     assert "rating,reviewer_name,review_text" in tpl.text
+
+
+@pytest.mark.asyncio
+async def test_bulk_gbp_one_click_auto_discover_sync_and_classify(
+    bulk_env: httpx.AsyncClient,
+) -> None:
+    reg = await bulk_env.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "shawarma@ownerbiz.com",
+            "password": "StrongPassword!2026",
+            "full_name": "Shawarma Owner",
+            "organization_name": "Shawarma Stop",
+            "tenant_type": "individual_business",
+        },
+    )
+    assert reg.status_code == 201, reg.text
+    headers = {"Authorization": f"Bearer {reg.json()['session']['access_token']}"}
+
+    # Before connecting GBP, sync-gbp gives a clean 400
+    no_gbp = await bulk_env.post("/api/v1/bulk-automation/sync-gbp", headers=headers)
+    assert no_gbp.status_code == 400
+
+    # Complete GBP OAuth (using dev_adapter in test environment)
+    start = await bulk_env.get("/api/v1/gbp/oauth/start", headers=headers)
+    assert start.status_code == 200, start.text
+    cb = await bulk_env.post(
+        "/api/v1/gbp/oauth/callback",
+        headers=headers,
+        json={"state": start.json()["state"], "code": "test-oauth-code"},
+    )
+    assert cb.status_code == 200, cb.text
+
+    # 1-Click Full GBP Sync -> auto-discovers accounts & locations -> syncs reviews -> classifies into 1-5 stars
+    synced = await bulk_env.post("/api/v1/bulk-automation/sync-gbp", headers=headers)
+    assert synced.status_code == 200, synced.text
+    body = synced.json()
+    assert body["locations_synced"] >= 1
+    assert body["reviews_created"] >= 1
+    assert body["classified_count"] >= 1
+    assert body["active"]["summary"]["total_reviews"] >= 1
+
