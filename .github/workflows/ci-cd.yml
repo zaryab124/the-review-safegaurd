@@ -5,9 +5,14 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend-quality-and-security:
@@ -21,17 +26,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
       - name: Install backend & modular domain services
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
           pip install -e ../../services/review-ingestion -e ../../services/ai-intelligence -e ../../services/reporting -e ../../services/notifications
       - name: Run Ruff static analysis
-        run: ruff check app tests ../../services
+        run: ruff check app tests ../../services ../../api
       - name: Run complete pytest suite (Phases 0-11 functional & security)
         run: pytest -v
       - name: Verify Alembic PostgreSQL DDL (0001 -> head)
+        env:
+          DATABASE_URL: postgresql+asyncpg://ci:ci@localhost:5432/ci
+          DATABASE_MIGRATION_URL: postgresql+asyncpg://ci:ci@localhost:5432/ci
         run: alembic upgrade head --sql > /dev/null
+      - name: Verify Vercel Serverless API entrypoint
+        working-directory: .
+        run: python -c "from api.index import app; assert app is not None; print('Vercel ASGI entrypoint OK:', app.title)"
       - name: Run AI Evaluation Quality Gate
         run: |
           python -c "import asyncio, sys; from ai_intelligence import AiReviewIntelligenceEngine, run_evaluation_suite; r = asyncio.run(run_evaluation_suite(AiReviewIntelligenceEngine(mode='dev_adapter'))); print(f'AI Eval: n={r.sample_count} P={r.precision} R={r.recall} FPR={r.false_positive_rate} FNR={r.false_negative_rate} Acc={r.category_accuracy} ECE={r.expected_calibration_error}'); sys.exit(0 if r.gate_passed else 1)"
@@ -53,16 +66,28 @@ jobs:
         run: npm run build:web
 
   deploy-production:
-    name: Deploy Frontend (Vercel) & Backend (Render)
+    name: Cloud Deploy Hooks & Release Verification
     needs: [backend-quality-and-security, frontend-typecheck-and-build]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    environment: production
     steps:
-      - uses: actions/checkout@v4
-      - name: Trigger Backend Deploy Hook (if configured)
-        if: ${{ secrets.BACKEND_DEPLOY_HOOK_URL != '' }}
-        run: curl -fsSL -X POST "${{ secrets.BACKEND_DEPLOY_HOOK_URL }}"
-      - name: Trigger Vercel Production Deploy Hook (if configured)
-        if: ${{ secrets.VERCEL_DEPLOY_HOOK_URL != '' }}
-        run: curl -fsSL -X POST "${{ secrets.VERCEL_DEPLOY_HOOK_URL }}"
+      - name: Trigger Optional Backend Deploy Hook
+        env:
+          BACKEND_DEPLOY_HOOK_URL: ${{ secrets.BACKEND_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$BACKEND_DEPLOY_HOOK_URL" ]; then
+            curl -fsSL -X POST "$BACKEND_DEPLOY_HOOK_URL"
+            echo "Triggered custom backend deploy hook."
+          else
+            echo "No BACKEND_DEPLOY_HOOK_URL secret set — Vercel Git integration auto-deploys backend from main."
+          fi
+      - name: Trigger Optional Frontend Deploy Hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            echo "Triggered custom frontend deploy hook."
+          else
+            echo "No VERCEL_DEPLOY_HOOK_URL secret set — Vercel Git integration auto-deploys frontend from main."
+          fi

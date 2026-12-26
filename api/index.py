@@ -25,6 +25,6 @@ for rel_path in (
 
 os.environ.setdefault("AUTO_INIT_DB_TABLES", "true")
 
-from app.main import create_app
+from app.main import create_app  # noqa: E402
 
 app = create_app()
