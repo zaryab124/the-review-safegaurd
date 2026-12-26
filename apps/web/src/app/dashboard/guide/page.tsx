@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, Copy, Link2, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Copy, Download, Link2, ShieldCheck } from "lucide-react";
 
 import {
   Badge,
@@ -66,12 +66,20 @@ export default function UserWorkingFlowGuidePage() {
             No technical setup needed — handle any 1-star or suspicious Google review in under 1 minute.
           </p>
         </div>
-        <Button size="sm" asChild>
-          <Link href="/dashboard">
-            Check a Review Now
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <a href="/AI-ReviewGuard-User-Guide.pdf" download>
+              <Download className="h-3.5 w-3.5" />
+              Download PDF Guide
+            </a>
+          </Button>
+          <Button size="sm" asChild>
+            <Link href="/dashboard">
+              Check a Review Now
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4">
