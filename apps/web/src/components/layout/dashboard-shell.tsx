@@ -9,6 +9,8 @@ import {
   BookOpen,
   Brain,
   Building2,
+  ChevronDown,
+  ChevronRight,
   CreditCard,
   FileCheck2,
   FileSpreadsheet,
@@ -55,21 +57,26 @@ interface NavItem {
   exact?: boolean;
 }
 
+const BUSINESS_PRIMARY_NAV: NavItem[] = [
+  { href: "/dashboard", label: "Check & Appeal Review", icon: ShieldCheck, exact: true },
+  { href: "/dashboard/cases", label: "My Appeals & History", icon: FileCheck2 },
+  { href: "/dashboard/guide", label: "How It Works (3 Steps)", icon: BookOpen },
+  { href: "/dashboard/settings", label: "Account & Settings", icon: Settings }
+];
+
+const BUSINESS_ADVANCED_NAV: NavItem[] = [
+  { href: "/dashboard/locations", label: "Business Locations", icon: MapPin },
+  { href: "/dashboard/reviews", label: "All Reviews & CSV", icon: MessageSquareQuote },
+  { href: "/dashboard/responses", label: "Reply Studio & Voice", icon: Sparkles },
+  { href: "/dashboard/reports", label: "Detailed Reports", icon: FileCheck2 },
+  { href: "/dashboard/analytics", label: "Analytics & PDF Export", icon: BarChart3 },
+  { href: "/dashboard/integrations", label: "Google Auto-Sync", icon: Plug },
+  { href: "/dashboard/team", label: "Team Members", icon: Users },
+  { href: "/dashboard/billing", label: "Plan & Billing", icon: CreditCard }
+];
+
 const PORTAL_NAV: Record<PortalKey, NavItem[]> = {
-  business: [
-    { href: "/dashboard", label: "Home", icon: LayoutDashboard, exact: true },
-    { href: "/dashboard/guide", label: "How to Use (Guide)", icon: BookOpen },
-    { href: "/dashboard/locations", label: "1. Locations", icon: MapPin },
-    { href: "/dashboard/reviews", label: "2. Reviews", icon: MessageSquareQuote },
-    { href: "/dashboard/intelligence", label: "3. AI Check", icon: Brain },
-    { href: "/dashboard/responses", label: "4. Reply Studio", icon: Sparkles },
-    { href: "/dashboard/reports", label: "5. Reports & Evidence", icon: FileCheck2 },
-    { href: "/dashboard/analytics", label: "6. Analytics & Exports", icon: BarChart3 },
-    { href: "/dashboard/integrations", label: "Google Connect", icon: Plug },
-    { href: "/dashboard/team", label: "Team", icon: Users },
-    { href: "/dashboard/billing", label: "Plan & Billing", icon: CreditCard },
-    { href: "/dashboard/settings", label: "Account Settings", icon: Settings }
-  ],
+  business: BUSINESS_PRIMARY_NAV,
   agency: [
     { href: "/agency", label: "Agency Home", icon: LayoutDashboard, exact: true },
     { href: "/agency/clients", label: "Clients", icon: Building2 },
@@ -77,7 +84,7 @@ const PORTAL_NAV: Record<PortalKey, NavItem[]> = {
     { href: "/agency/reports", label: "Client Reports", icon: FileSpreadsheet },
     { href: "/agency/permissions", label: "Team Access", icon: KeyRound },
     { href: "/agency/white-label", label: "Brand & White-Label", icon: Palette },
-    { href: "/dashboard/guide", label: "How to Use (Guide)", icon: BookOpen }
+    { href: "/dashboard", label: "Quick Review Checker", icon: ShieldCheck }
   ],
   admin: [
     { href: "/admin", label: "Platform Overview", icon: LayoutDashboard, exact: true },
@@ -114,10 +121,18 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
   } = useAuth();
 
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const isOnAdvancedRoute = BUSINESS_ADVANCED_NAV.some(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+  );
+  const [showAdvanced, setShowAdvanced] = React.useState(isOnAdvancedRoute);
   const [elevateReason, setElevateReason] = React.useState(
     "Routine platform operations and monitoring check"
   );
   const [elevating, setElevating] = React.useState(false);
+
+  React.useEffect(() => {
+    if (isOnAdvancedRoute) setShowAdvanced(true);
+  }, [isOnAdvancedRoute]);
 
   React.useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -132,10 +147,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
         <div className="space-y-2 text-center">
           <ShieldCheck className="mx-auto h-8 w-8 animate-pulse text-primary" />
           <p className="text-sm font-medium text-foreground">
-            Verifying your secure session...
-          </p>
-          <p className="text-xs text-muted-foreground">
-            AI ReviewGuard by IMPACT Enterprise
+            Opening your account...
           </p>
         </div>
       </div>
@@ -144,11 +156,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
 
   const isAgencyWorkspace =
     activeMembership?.tenant_type === "marketing_agency" || user.is_super_admin;
-  const workspaceName = activeMembership?.tenant_name || "My Workspace";
-  const roleLabel = (activeMembership?.role || user.active_role || "MEMBER").replaceAll(
-    "_",
-    " "
-  );
+  const workspaceName = activeMembership?.tenant_name || "My Business";
   const navItems = PORTAL_NAV[portal];
 
   const isActive = (item: NavItem) => {
@@ -160,7 +168,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
     await logout();
     toast({
       title: "Signed out",
-      description: "Your session has been securely closed.",
+      description: "You have been safely signed out.",
       variant: "default"
     });
     router.replace("/login");
@@ -171,15 +179,11 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
       const updated = await switchTenant(tenantId);
       const nextMem = updated?.memberships.find((m) => m.tenant_id === tenantId);
       toast({
-        title: "Workspace switched",
-        description: `Active workspace: ${nextMem?.tenant_name || "Updated"}`,
+        title: "Switched business",
+        description: nextMem?.tenant_name || "Updated",
         variant: "success"
       });
-      if (nextMem?.tenant_type === "marketing_agency") {
-        router.push("/agency");
-      } else {
-        router.push("/dashboard");
-      }
+      router.push(nextMem?.tenant_type === "marketing_agency" ? "/agency" : "/dashboard");
     } catch (err) {
       toast({
         title: "Unable to switch workspace",
@@ -195,13 +199,13 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
     try {
       await elevateAdmin(elevateReason);
       toast({
-        title: "Admin session elevated",
-        description: "Privileged step-up admin token active for 30 minutes.",
+        title: "Admin session unlocked",
+        description: "Active for 30 minutes.",
         variant: "success"
       });
     } catch (err) {
       toast({
-        title: "Admin elevation denied",
+        title: "Admin access denied",
         description: err instanceof Error ? err.message : "Insufficient privileges",
         variant: "destructive"
       });
@@ -226,7 +230,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
               AI ReviewGuard
             </span>
             <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              IMPACT Enterprise
+              Simple Review Help
             </span>
           </div>
         </Link>
@@ -235,11 +239,11 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
       <div className="border-b border-border px-4 py-3 space-y-2">
         <div>
           <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Active Workspace
+            Your Business
           </p>
           {user.memberships.length > 1 ? (
             <Select
-              aria-label="Switch active workspace"
+              aria-label="Switch active business"
               className="mt-1 h-8 text-xs font-medium"
               value={user.active_tenant_id || ""}
               onChange={(e) => void handleSwitchTenant(e.target.value)}
@@ -269,7 +273,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
                   : "text-muted-foreground hover:bg-muted"
               )}
             >
-              Business
+              Simple View
             </Link>
             {isAgencyWorkspace && (
               <Link
@@ -305,7 +309,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
 
       <nav
         aria-label="Workspace navigation"
-        className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3"
+        className="flex-1 space-y-1 overflow-y-auto px-3 py-3"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -316,7 +320,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
               href={item.href}
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
                 active
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
@@ -327,36 +331,69 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
             </Link>
           );
         })}
+
+        {portal === "business" ? (
+          <div className="pt-3">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((prev) => !prev)}
+              className="flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+            >
+              <span>More Tools</span>
+              {showAdvanced ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" />
+              )}
+            </button>
+            {showAdvanced ? (
+              <div className="mt-1 space-y-0.5 pl-1">
+                {BUSINESS_ADVANCED_NAV.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onNavigate}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors",
+                        active
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </nav>
 
       <div className="border-t border-border p-3">
         <div className="rounded-lg border border-border bg-muted/35 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs font-semibold">{user.full_name}</span>
-            <Badge variant="outline" className="text-[10px]">
-              {roleLabel}
-            </Badge>
-          </div>
+          <span className="block truncate text-xs font-semibold">{user.full_name}</span>
           <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
             {user.email}
           </p>
-          <div className="mt-2.5 flex items-center gap-1.5">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 flex-1 text-xs"
-              onClick={() => void handleSignOut()}
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-2.5 h-7 w-full text-xs"
+            onClick={() => void handleSignOut()}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign Out
+          </Button>
         </div>
       </div>
     </div>
   );
 
-  // Enforce strict role gates before rendering portal content
   let gateContent: React.ReactNode = null;
   if (portal === "agency" && !isAgencyWorkspace) {
     gateContent = (
@@ -364,19 +401,15 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Building2 className="h-5 w-5 text-primary" />
-            Agency Workspace Required
+            Agency Account Required
           </CardTitle>
           <CardDescription>
-            Your active workspace ({workspaceName}) is a Business account. Create an
-            Agency account or switch to an Agency workspace to manage multiple clients.
+            This section is for Marketing Agencies managing multiple clients.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex gap-2">
           <Button asChild>
-            <Link href="/dashboard">Return to Business Home</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/signup">Register Agency Account</Link>
+            <Link href="/dashboard">Go to Review Checker</Link>
           </Button>
         </CardContent>
       </Card>
@@ -387,16 +420,15 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg text-destructive">
             <Lock className="h-5 w-5" />
-            Platform Administrator Access Required
+            Admin Access Required
           </CardTitle>
           <CardDescription>
-            This area is restricted to authorized IMPACT Enterprise Super
-            Administrators with step-up elevation tokens.
+            This area is restricted to authorized platform administrators.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button asChild>
-            <Link href="/dashboard">Return to Your Workspace</Link>
+            <Link href="/dashboard">Return to Review Checker</Link>
           </Button>
         </CardContent>
       </Card>
@@ -407,17 +439,16 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <ShieldCheck className="h-5 w-5 text-primary" />
-            Step-Up Admin Elevation Required
+            Confirm Admin Access
           </CardTitle>
           <CardDescription>
-            For security, Platform Admin actions require a separate 30-minute audited
-            admin token (`X-Admin-Authorization`). Enter your operational reason below.
+            Enter a brief reason to unlock a 30-minute admin session.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleAdminElevate} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="admin-reason">Audit Reason</Label>
+              <Label htmlFor="admin-reason">Reason</Label>
               <Input
                 id="admin-reason"
                 required
@@ -427,7 +458,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
               />
             </div>
             <Button type="submit" disabled={elevating}>
-              {elevating ? "Authorizing..." : "Authorize Privileged Session (30 min)"}
+              {elevating ? "Authorizing..." : "Unlock Admin Session"}
             </Button>
           </form>
         </CardContent>
@@ -452,7 +483,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              aria-label="Close navigation menu"
+              aria-label="Close menu"
               className="absolute top-4 right-3 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-4 w-4" />
@@ -468,7 +499,7 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label="Open menu"
               className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-foreground lg:hidden"
             >
               <Menu className="h-4 w-4" />
@@ -476,32 +507,24 @@ export function DashboardShell({ portal, children }: DashboardShellProps) {
             <div className="flex items-center gap-2 text-sm">
               <span className="font-semibold text-foreground">{workspaceName}</span>
               <Badge variant="secondary" className="hidden text-[11px] sm:inline-flex">
-                <ShieldCheck className="mr-1 h-3 w-3 text-primary" />
-                Secured
+                Private &amp; Secured
               </Badge>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             {portal === "admin" && adminSession ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={clearAdminSession}
-              >
-                End Admin Elevation
+              <Button variant="outline" size="sm" onClick={clearAdminSession}>
+                End Admin Session
               </Button>
             ) : null}
             <Button variant="outline" size="sm" asChild>
-              <Link href="/dashboard/guide">
-                <BookOpen className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">How to Use</span>
-              </Link>
+              <Link href="/dashboard/cases">My Appeals</Link>
             </Button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {gateContent ?? children}
         </main>
       </div>

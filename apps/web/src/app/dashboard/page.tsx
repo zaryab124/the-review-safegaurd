@@ -4,17 +4,17 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowRight,
-  BookOpen,
-  Brain,
+  Check,
   CheckCircle2,
-  Circle,
-  FileCheck2,
-  MapPin,
-  MessageSquareQuote,
-  RefreshCw,
+  Copy,
+  ExternalLink,
+  Link2,
+  MessageSquare,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
-  Star
+  Star,
+  Upload
 } from "lucide-react";
 
 import {
@@ -25,272 +25,579 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  ErrorState
+  Input,
+  Label,
+  Textarea,
+  cn,
+  useToast
 } from "@reviewguard/ui";
 
-import { DashboardSkeleton, MetricCard } from "@/components/charts/metrics-charts";
-import { useAuth } from "@/lib/auth-context";
 import { liveApi } from "@/lib/live-api";
 
-export default function BusinessHomePage() {
-  const { activeMembership, user } = useAuth();
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-  const [locationsCount, setLocationsCount] = React.useState(0);
-  const [analytics, setAnalytics] = React.useState<Record<string, any> | null>(null);
-  const [reportsAnalytics, setReportsAnalytics] = React.useState<Record<string, any> | null>(null);
-  const [responsesCount, setResponsesCount] = React.useState(0);
+type QuickResult = Awaited<ReturnType<typeof liveApi.runQuickCheck>>;
 
-  const loadData = React.useCallback(async () => {
-    setLoading(true);
-    setError(null);
+export default function SimpleReviewCheckerPage() {
+  const { toast } = useToast();
+
+  // Dead-simple 3-step form state
+  const [googleUrl, setGoogleUrl] = React.useState("");
+  const [rating, setRating] = React.useState<number>(1);
+  const [reviewText, setReviewText] = React.useState("");
+  const [wasRealCustomer, setWasRealCustomer] = React.useState<"unknown" | "no" | "yes">(
+    "unknown"
+  );
+  const [reviewerName, setReviewerName] = React.useState("");
+  const [businessName, setBusinessName] = React.useState("");
+  const [showExtra, setShowExtra] = React.useState(false);
+
+  const [checking, setChecking] = React.useState(false);
+  const [result, setResult] = React.useState<QuickResult | null>(null);
+  const [appealDraft, setAppealDraft] = React.useState("");
+  const [replyDraft, setReplyDraft] = React.useState("");
+  const [copiedKey, setCopiedKey] = React.useState<"appeal" | "reply" | null>(null);
+
+  // Quick optional proof upload on the result card
+  const [proofFile, setProofFile] = React.useState<File | null>(null);
+  const [uploadingProof, setUploadingProof] = React.useState(false);
+  const [proofUploaded, setProofUploaded] = React.useState(false);
+  const [statusBusy, setStatusBusy] = React.useState(false);
+  const [submittedToGoogle, setSubmittedToGoogle] = React.useState(false);
+
+  const handleAnalyze = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewText.trim()) return;
+    setChecking(true);
+    setProofUploaded(false);
+    setSubmittedToGoogle(false);
+    setProofFile(null);
     try {
-      const [locs, dash, rep, resps] = await Promise.all([
-        liveApi.listLocations(),
-        liveApi.getAnalyticsDashboard(),
-        liveApi.getReportsAnalytics(),
-        liveApi.listResponses()
-      ]);
-      setLocationsCount(locs.items.length);
-      setAnalytics(dash);
-      setReportsAnalytics(rep);
-      setResponsesCount(resps.items.length);
+      const res = await liveApi.runQuickCheck({
+        google_review_url: googleUrl.trim() || undefined,
+        business_name: businessName.trim() || undefined,
+        reviewer_name: reviewerName.trim() || undefined,
+        rating,
+        review_text: reviewText.trim(),
+        was_real_customer: wasRealCustomer
+      });
+      setResult(res);
+      setAppealDraft(res.appeal_letter);
+      setReplyDraft(res.customer_reply);
+      toast({
+        title: "Review checked!",
+        description: res.verdict_headline,
+        variant: "success"
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load workspace overview.");
+      toast({
+        title: "Could not check review",
+        description:
+          err instanceof Error
+            ? err.message
+            : "Please check the link format (starts with https://) and try again.",
+        variant: "destructive"
+      });
     } finally {
-      setLoading(false);
+      setChecking(false);
     }
-  }, []);
+  };
 
-  React.useEffect(() => {
-    void loadData();
-  }, [loadData]);
-
-  if (loading) return <DashboardSkeleton cards={4} />;
-  if (error) {
-    return (
-      <ErrorState
-        title="Could not load your workspace"
-        message={error}
-        onRetry={() => void loadData()}
-      />
-    );
-  }
-
-  const kpis = analytics?.dashboard || {};
-  const totalReviews = Number(kpis.total_review_count || 0);
-  const avgRating = Number(kpis.average_rating || 0);
-  const potentialViolations = Number(kpis.potential_policy_violations_total || 0);
-  const responseRate = Number(kpis.response_rate_pct || 0);
-  const totalReports = Number(reportsAnalytics?.cases_detected || reportsAnalytics?.total_reports || 0);
-  const insights: Array<{ title?: string; message?: string; category?: string }> =
-    Array.isArray(analytics?.ai_insights) ? analytics.ai_insights : [];
-
-  const checklist = [
-    {
-      done: locationsCount > 0,
-      step: "Step 1",
-      title: "Add your business location",
-      description: "Create a location (e.g., Downtown Store or Main Clinic) or connect Google Business Profile.",
-      href: "/dashboard/locations",
-      cta: locationsCount > 0 ? "Manage Locations" : "Add Location"
-    },
-    {
-      done: totalReviews > 0,
-      step: "Step 2",
-      title: "Add or import customer reviews",
-      description: "Paste a review directly, upload a CSV file, or sync from Google Business Profile.",
-      href: "/dashboard/reviews",
-      cta: totalReviews > 0 ? "View Reviews" : "Add Reviews"
-    },
-    {
-      done: potentialViolations > 0 || totalReports > 0 || totalReviews > 0,
-      step: "Step 3",
-      title: "Check reviews with AI",
-      description: "Detect spam, fake reviews, threats, or genuine customer complaints in one click.",
-      href: "/dashboard/intelligence",
-      cta: "Open AI Check"
-    },
-    {
-      done: responsesCount > 0 || totalReports > 0,
-      step: "Step 4",
-      title: "Reply to customers or prepare a policy report",
-      description: "Draft polite replies in Reply Studio or gather proof in Reports & Evidence.",
-      href: "/dashboard/responses",
-      cta: "Open Reply Studio"
+  const copyText = async (text: string, kind: "appeal" | "reply") => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(kind);
+      toast({
+        title: kind === "appeal" ? "Appeal text copied!" : "Reply copied!",
+        description:
+          kind === "appeal"
+            ? "Now click 'Open Google Removal Form' and paste it."
+            : "You can now paste this reply directly on Google.",
+        variant: "success"
+      });
+      setTimeout(() => setCopiedKey(null), 2500);
+    } catch {
+      toast({
+        title: "Select and copy the text box manually",
+        variant: "default"
+      });
     }
-  ];
+  };
 
-  const completedSteps = checklist.filter((c) => c.done).length;
+  const handleUploadProof = async () => {
+    if (!result || !proofFile) return;
+    setUploadingProof(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", proofFile);
+      fd.append("review_id", result.review_id);
+      fd.append("report_id", result.report_id);
+      fd.append("evidence_type", "screenshot");
+      fd.append("title", `Proof screenshot (${proofFile.name})`);
+      fd.append("summary", "Supporting screenshot uploaded by business owner for Google appeal.");
+      await liveApi.uploadEvidenceFile(fd);
+      setProofUploaded(true);
+      setProofFile(null);
+      toast({
+        title: "Proof saved safely",
+        description: "Your screenshot is attached to this appeal record.",
+        variant: "success"
+      });
+    } catch (err) {
+      toast({
+        title: "Upload failed",
+        description:
+          err instanceof Error ? err.message : "Please upload a PNG, JPG, or PDF file.",
+        variant: "destructive"
+      });
+    } finally {
+      setUploadingProof(false);
+    }
+  };
+
+  const handleMarkSubmitted = async () => {
+    if (!result) return;
+    setStatusBusy(true);
+    try {
+      await liveApi.updateQuickCaseStatus(result.report_id, "submitted");
+      setSubmittedToGoogle(true);
+      toast({
+        title: "Marked as Submitted to Google",
+        description: "You can track its result anytime in My Appeals & History.",
+        variant: "success"
+      });
+    } catch (err) {
+      toast({
+        title: "Could not update status",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
+  const handleStartAnother = () => {
+    setGoogleUrl("");
+    setRating(1);
+    setReviewText("");
+    setReviewerName("");
+    setWasRealCustomer("unknown");
+    setResult(null);
+    setProofFile(null);
+    setProofUploaded(false);
+    setSubmittedToGoogle(false);
+  };
+
+  const verdictStyles = {
+    strong_removal_case: {
+      border: "border-destructive/50 bg-destructive/5",
+      badge: "destructive" as const,
+      icon: ShieldAlert
+    },
+    needs_proof: {
+      border: "border-amber-500/50 bg-amber-500/5",
+      badge: "warning" as const,
+      icon: AlertTriangle
+    },
+    reply_recommended: {
+      border: "border-primary/40 bg-primary/5",
+      badge: "default" as const,
+      icon: MessageSquare
+    },
+    positive_review: {
+      border: "border-emerald-500/40 bg-emerald-500/5",
+      badge: "success" as const,
+      icon: CheckCircle2
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Welcome, {user?.full_name}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Workspace: <span className="font-medium text-foreground">{activeMembership?.tenant_name}</span>
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void loadData()}>
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
-          </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/dashboard/guide">
-              <BookOpen className="h-3.5 w-3.5" />
-              Working Flow Guide
-            </Link>
-          </Button>
-          <Button size="sm" asChild>
-            <Link href="/dashboard/reviews">
-              Add / Manage Reviews
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
-        </div>
+      {/* Simple Plain-English Header */}
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          Check a Google Review &amp; Prepare Your Appeal
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Paste the Google review link, pick the stars, and paste the review text. We immediately tell you if it breaks Google&apos;s rules, write your removal appeal letter, and draft a polite reply.
+        </p>
       </div>
 
-      {/* Live KPI Cards */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          label="Business Locations"
-          value={String(locationsCount)}
-          delta={locationsCount === 0 ? "Add your first location" : "Active in workspace"}
-          tone="default"
-          icon={<MapPin className="h-4 w-4" />}
-        />
-        <MetricCard
-          label="Total Reviews"
-          value={String(totalReviews)}
-          delta={totalReviews === 0 ? "Import CSV or add review" : `Avg ${avgRating.toFixed(1)} ★`}
-          tone={totalReviews > 0 ? "positive" : "default"}
-          icon={<MessageSquareQuote className="h-4 w-4" />}
-        />
-        <MetricCard
-          label="Potential Policy Violations"
-          value={String(potentialViolations)}
-          delta={`${totalReports} report draft(s)`}
-          tone={potentialViolations > 0 ? "danger" : "default"}
-          icon={<AlertTriangle className="h-4 w-4" />}
-        />
-        <MetricCard
-          label="Reply Response Rate"
-          value={`${responseRate.toFixed(0)}%`}
-          delta={`${responsesCount} reply draft(s)`}
-          tone={responseRate >= 80 ? "positive" : "default"}
-          icon={<Star className="h-4 w-4" />}
-        />
-      </section>
-
-      {/* Guided Getting Started Flow */}
-      <Card>
-        <CardHeader className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <div>
-            <CardTitle className="text-base">Quick Start Checklist</CardTitle>
-            <CardDescription>
-              Follow these 4 simple steps to start managing your reviews—no technical setup needed.
-            </CardDescription>
-          </div>
-          <Badge variant={completedSteps === 4 ? "success" : "secondary"}>
-            {completedSteps} of 4 completed
-          </Badge>
-        </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2">
-          {checklist.map((item) => (
-            <div
-              key={item.step}
-              className="flex items-start justify-between gap-3 rounded-lg border border-border p-4"
-            >
-              <div className="flex items-start gap-3">
-                {item.done ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-                ) : (
-                  <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-                )}
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    {item.step}
-                  </p>
-                  <p className="text-sm font-semibold">{item.title}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {item.description}
-                  </p>
-                </div>
-              </div>
-              <Button variant={item.done ? "outline" : "default"} size="sm" asChild>
-                <Link href={item.href}>{item.cta}</Link>
-              </Button>
+      {/* ONE Simple Input Card */}
+      <Card className="border-border shadow-xs">
+        <CardContent className="pt-6">
+          <form onSubmit={handleAnalyze} className="space-y-5">
+            {/* 1. Google Review Link */}
+            <div className="space-y-1.5">
+              <Label htmlFor="qc-url" className="flex items-center gap-1.5 text-sm font-semibold">
+                <Link2 className="h-4 w-4 text-primary" />
+                1. Paste Google Review Link (from Google Maps or Google Search)
+              </Label>
+              <Input
+                id="qc-url"
+                type="url"
+                placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/place/..."
+                value={googleUrl}
+                onChange={(e) => setGoogleUrl(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                On Google, click the 3 dots next to the review &rarr; <strong>Share review</strong> &rarr; <strong>Copy link</strong>, then paste it here.
+              </p>
             </div>
-          ))}
+
+            {/* 2. Clickable Big Star Rating Picker */}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold">
+                2. How many stars did they give?
+              </Label>
+              <div className="flex flex-wrap items-center gap-2">
+                {[1, 2, 3, 4, 5].map((starValue) => {
+                  const selected = rating === starValue;
+                  return (
+                    <button
+                      key={starValue}
+                      type="button"
+                      onClick={() => setRating(starValue)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-semibold transition-all",
+                        selected
+                          ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                          : "border-border bg-background text-foreground hover:bg-muted"
+                      )}
+                    >
+                      <Star
+                        className={cn(
+                          "h-4 w-4",
+                          selected
+                            ? "fill-current"
+                            : starValue <= rating
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-muted-foreground"
+                        )}
+                      />
+                      <span>
+                        {starValue} {starValue === 1 ? "Star" : "Stars"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Paste Review Text */}
+            <div className="space-y-1.5">
+              <Label htmlFor="qc-text" className="text-sm font-semibold">
+                3. Copy &amp; Paste the Review Text *
+              </Label>
+              <Textarea
+                id="qc-text"
+                required
+                rows={4}
+                placeholder="Paste the exact words from the review here..."
+                value={reviewText}
+                onChange={(e) => setReviewText(e.target.value)}
+              />
+            </div>
+
+            {/* 4. Super-Simple Customer Question */}
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold">
+                4. Was this person a real customer? (Helps make your appeal stronger)
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "unknown", label: "Not sure" },
+                  { id: "no", label: "No — never visited or bought from us" },
+                  { id: "yes", label: "Yes — real customer" }
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setWasRealCustomer(opt.id as "unknown" | "no" | "yes")}
+                    className={cn(
+                      "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                      wasRealCustomer === opt.id
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:bg-muted"
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Optional Extra Details (collapsed by default so screen stays clean!) */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowExtra((prev) => !prev)}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                {showExtra ? "Hide optional details" : "+ Add reviewer name or business name (optional)"}
+              </button>
+              {showExtra ? (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="qc-reviewer" className="text-xs">
+                      Reviewer Name (optional)
+                    </Label>
+                    <Input
+                      id="qc-reviewer"
+                      placeholder="Name shown on Google"
+                      value={reviewerName}
+                      onChange={(e) => setReviewerName(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="qc-biz" className="text-xs">
+                      Business Name (optional — auto-filled if blank)
+                    </Label>
+                    <Input
+                      id="qc-biz"
+                      placeholder="Your shop or business name"
+                      value={businessName}
+                      onChange={(e) => setBusinessName(e.target.value)}
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button type="submit" size="lg" disabled={checking} className="min-w-[240px]">
+                <ShieldCheck className="h-4 w-4" />
+                {checking ? "Checking Review..." : "Analyze & Prepare Appeal"}
+              </Button>
+              {result ? (
+                <Button type="button" variant="outline" onClick={handleStartAnother}>
+                  Check Another Review
+                </Button>
+              ) : null}
+            </div>
+          </form>
         </CardContent>
       </Card>
 
-      {/* Real Grounded Insights or Clean Empty State */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Brain className="h-4 w-4 text-primary" />
-              AI Insights from Your Reviews
-            </CardTitle>
-            <CardDescription>
-              Automatically generated strictly from your actual stored reviews.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {insights.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border p-4 text-xs text-muted-foreground">
-                No insights yet. Once you add or sync reviews, AI ReviewGuard will highlight
-                recurring customer themes and emerging issues here.
-              </p>
-            ) : (
-              insights.slice(0, 4).map((ins, idx) => (
-                <div key={idx} className="rounded-lg border border-border bg-muted/25 p-3 text-xs">
-                  <p className="font-semibold text-foreground">{ins.title || "Customer Insight"}</p>
-                  <p className="mt-1 text-muted-foreground">{ins.message}</p>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+      {/* INSTANT PLAIN-ENGLISH RESULTS */}
+      {result ? (
+        <div className="space-y-5">
+          {/* Traffic-Light Verdict Banner */}
+          {(() => {
+            const style = verdictStyles[result.verdict_level] || verdictStyles.reply_recommended;
+            const VerdictIcon = style.icon;
+            return (
+              <Card className={cn("border-2", style.border)}>
+                <CardHeader className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <VerdictIcon className="h-5 w-5 text-foreground" />
+                      <CardTitle className="text-lg">{result.verdict_headline}</CardTitle>
+                    </div>
+                    <Badge variant={style.badge}>
+                      {result.rating} ★ &middot; {result.plain_category}
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-sm text-foreground/90">
+                    {result.verdict_subtext}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 text-xs">
+                  <div className="rounded-lg border border-border bg-background p-3.5 leading-relaxed">
+                    <p className="font-semibold text-foreground">Why:</p>
+                    <p className="mt-1 text-muted-foreground">{result.plain_explanation}</p>
+                    <p className="mt-2 text-muted-foreground">
+                      <strong className="text-foreground">Google Rule:</strong>{" "}
+                      {result.policy_name}
+                    </p>
+                  </div>
+                  {result.missing_proof_tips.length > 0 &&
+                  (result.verdict_level === "strong_removal_case" ||
+                    result.verdict_level === "needs_proof") ? (
+                    <div className="rounded-lg border border-border bg-background p-3.5">
+                      <p className="font-semibold text-foreground">
+                        Tip to improve your chance of removal:
+                      </p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-muted-foreground">
+                        {result.missing_proof_tips.slice(0, 3).map((tip, i) => (
+                          <li key={i}>{tip}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
+            );
+          })()}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Quick Actions</CardTitle>
-            <CardDescription>Jump straight into common daily tasks.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-2 sm:grid-cols-2">
-            <Button variant="outline" className="justify-start" asChild>
-              <Link href="/dashboard/intelligence">
-                <Brain className="h-4 w-4 text-primary" />
-                Paste & Check a Review
-              </Link>
-            </Button>
-            <Button variant="outline" className="justify-start" asChild>
-              <Link href="/dashboard/responses">
+          {/* OPTION A: GOOGLE REMOVAL APPEAL CARD (Shown first when removal is recommended!) */}
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <ShieldAlert className="h-4 w-4 text-primary" />
+                    Step A: Your Ready-to-Submit Google Removal Appeal
+                  </CardTitle>
+                  <CardDescription>
+                    Copy this appeal message, click &ldquo;Open Google Removal Form&rdquo;, and paste it into Google&apos;s official review removal tool.
+                  </CardDescription>
+                </div>
+                {submittedToGoogle ? (
+                  <Badge variant="success">Submitted to Google</Badge>
+                ) : null}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Textarea
+                rows={10}
+                value={appealDraft}
+                onChange={(e) => setAppealDraft(e.target.value)}
+                className="font-mono text-xs leading-relaxed"
+              />
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  onClick={() => void copyText(appealDraft, "appeal")}
+                >
+                  {copiedKey === "appeal" ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  {copiedKey === "appeal" ? "Copied Appeal!" : "1. Copy Appeal Text"}
+                </Button>
+
+                <Button type="button" variant="outline" asChild>
+                  <a
+                    href={result.official_google_appeal_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    2. Open Google Removal Form
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </Button>
+
+                {result.google_review_url ? (
+                  <Button type="button" variant="ghost" asChild>
+                    <a
+                      href={result.google_review_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open Review on Google
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                ) : null}
+
+                {!submittedToGoogle ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={statusBusy}
+                    onClick={() => void handleMarkSubmitted()}
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    {statusBusy ? "Saving..." : "3. I Submitted This on Google"}
+                  </Button>
+                ) : null}
+              </div>
+
+              {/* Optional 1-click proof screenshot upload */}
+              <div className="rounded-lg border border-dashed border-border bg-muted/20 p-3.5">
+                <p className="text-xs font-semibold text-foreground">
+                  Optional: Save a Screenshot of Proof (Receipt / Booking Check)
+                </p>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Input
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp,.pdf"
+                    className="max-w-xs text-xs"
+                    onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!proofFile || uploadingProof}
+                    onClick={() => void handleUploadProof()}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingProof ? "Saving..." : "Save Proof"}
+                  </Button>
+                  {proofUploaded ? (
+                    <Badge variant="success">Proof Attached</Badge>
+                  ) : null}
+                </div>
+              </div>
+
+              <p className="text-[11px] text-muted-foreground">
+                Note: Google requires business owners to submit removal requests inside Google&apos;s own review tool for security — no outside app can directly delete customer reviews on Google. We write the exact appeal and track your status for you in{" "}
+                <Link href="/dashboard/cases" className="font-medium text-primary underline">
+                  My Appeals &amp; History
+                </Link>
+                .
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* OPTION B: POLITE PUBLIC REPLY CARD */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
                 <Sparkles className="h-4 w-4 text-primary" />
-                Generate Customer Reply
-              </Link>
-            </Button>
-            <Button variant="outline" className="justify-start" asChild>
-              <Link href="/dashboard/reports">
-                <FileCheck2 className="h-4 w-4 text-primary" />
-                Upload Proof & Report
-              </Link>
-            </Button>
-            <Button variant="outline" className="justify-start" asChild>
-              <Link href="/dashboard/analytics">
-                <ArrowRight className="h-4 w-4 text-primary" />
-                Export CSV / PDF Report
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+                Step B: Polite Public Reply (Ready to Post on Google)
+              </CardTitle>
+              <CardDescription>
+                {result.verdict_level === "reply_recommended"
+                  ? "Best option for this review! Posting a calm, helpful reply builds trust with future customers."
+                  : "If Google keeps the review, or if you want to reply publicly right away, copy this polite response."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Textarea
+                rows={4}
+                value={replyDraft}
+                onChange={(e) => setReplyDraft(e.target.value)}
+                className="text-sm leading-relaxed"
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant={
+                    result.verdict_level === "reply_recommended" ||
+                    result.verdict_level === "positive_review"
+                      ? "default"
+                      : "outline"
+                  }
+                  onClick={() => void copyText(replyDraft, "reply")}
+                >
+                  {copiedKey === "reply" ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  {copiedKey === "reply" ? "Copied Reply!" : "Copy Polite Reply"}
+                </Button>
+                {result.google_review_url ? (
+                  <Button type="button" variant="outline" asChild>
+                    <a
+                      href={result.google_review_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open Review to Post Reply
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                ) : null}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
     </div>
   );
 }

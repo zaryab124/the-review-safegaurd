@@ -400,6 +400,75 @@ export const liveApi = {
       body: payload
     }),
 
+  // Simple 1-Click Review Checker & Appeal Builder
+  runQuickCheck: (payload: {
+    google_review_url?: string;
+    business_name?: string;
+    reviewer_name?: string;
+    rating: number;
+    review_text: string;
+    was_real_customer?: "unknown" | "yes" | "no";
+  }) =>
+    liveRequest<{
+      review_id: string;
+      report_id: string;
+      response_id: string;
+      business_name: string;
+      google_review_url: string | null;
+      official_google_appeal_url: string;
+      rating: number;
+      reviewer_name: string;
+      review_text: string;
+      verdict_level:
+        | "strong_removal_case"
+        | "needs_proof"
+        | "reply_recommended"
+        | "positive_review";
+      verdict_headline: string;
+      verdict_subtext: string;
+      plain_category: string;
+      plain_explanation: string;
+      detailed_ai_explanation: string;
+      policy_name: string;
+      violation_likelihood: number;
+      missing_proof_tips: string[];
+      appeal_letter: string;
+      customer_reply: string;
+      report_status: string;
+      created_at: string;
+    }>("/quick-check", { method: "POST", body: payload }),
+
+  listQuickCases: () =>
+    liveRequest<{
+      items: Array<{
+        review_id: string;
+        report_id: string | null;
+        response_id: string | null;
+        business_name: string;
+        reviewer_name: string;
+        rating: number;
+        review_text: string;
+        google_review_url: string | null;
+        official_google_appeal_url: string;
+        plain_category: string;
+        violation_likelihood: number;
+        report_status: string;
+        appeal_letter: string;
+        customer_reply: string | null;
+        created_at: string;
+      }>;
+    }>("/quick-check/cases"),
+
+  updateQuickCaseStatus: (
+    reportId: string,
+    simple_status: "submitted" | "removed" | "not_removed" | "appealed",
+    note?: string
+  ) =>
+    liveRequest<Record<string, any>>(`/quick-check/cases/${reportId}/status`, {
+      method: "POST",
+      body: { simple_status, note }
+    }),
+
   // Locations
   listLocations: () => liveRequest<{ items: Array<Record<string, any>> }>("/locations"),
   createLocation: (payload: {

@@ -17,6 +17,7 @@ from app.api.v1 import (
     locations,
     members,
     platform,
+    quick_check,
     rbac,
     reports,
     responses,
@@ -36,6 +37,7 @@ api_v1_router.include_router(gbp.router)
 api_v1_router.include_router(intelligence.router)
 api_v1_router.include_router(evidence.router)
 api_v1_router.include_router(reports.router)
+api_v1_router.include_router(quick_check.router)
 api_v1_router.include_router(responses.router)
 api_v1_router.include_router(analytics.router)
 api_v1_router.include_router(agency.router)
